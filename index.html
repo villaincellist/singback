@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Solfège ear-training game: hear a chain of notes, then sing or tap it back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E%F0%9D%84%A2&display=block" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, playful practice room at night; encouraging, never clinical
@@ -104,6 +104,16 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
 .trow:first-child{border:0;padding-top:0}
 .trow .staffbox{padding:4px}
 .trow svg{max-height:120px;width:auto}
+.ivgrid{display:grid;gap:8px}
+.ivrow{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center}
+.ivrow>span{font-size:13px;color:var(--mut);font-weight:600}
+.ivbtns{display:flex;flex-wrap:wrap;gap:6px}
+.ivb{min-width:64px;min-height:48px;padding:2px 10px;background:var(--card);display:grid;line-height:1.15;text-align:center}
+.ivb b{font:700 17px 'Space Grotesk',sans-serif}.ivb small{font-size:10.5px;color:var(--mut)}
+.ivb.ok{background:var(--teal);color:#15122B}.ivb.ok small{color:#15122B}
+.ivb.bad{background:var(--coral);color:#15122B}.ivb.bad small{color:#15122B}
+.chip.sm{min-height:36px;padding:0 10px;font-size:13px}
+
 .tnum{font:700 15px 'Space Grotesk',sans-serif;width:56px}
 .tnum small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
 </style>
@@ -126,7 +136,7 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   <div class="modes">
     <button class="mode" data-go="setup"><span class="ic" style="background:var(--teal)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 18h4V10H4zM10 18h4V6h-4zM16 18h4V2h-4z"/></svg></span><b>Echo Chain</b><span class="small">Tap the ladder or piano, or type the letters</span></button>
     <button class="mode" data-go="singsetup"><span class="ic" style="background:var(--coral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Sing it</b><span class="small">Echo Chain answered with your voice through the microphone</span></button>
-    <button class="mode" disabled><span class="ic" style="background:#FFD166"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 16l6-8 4 5 6-9"/></svg></span><b>Intervals</b><span class="tag">Coming next</span></button>
+    <button class="mode" data-go="ivsetup"><span class="ic" style="background:#FFD166"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 16l6-8 4 5 6-9"/></svg></span><b>Intervals</b><span class="small">Hear, read or sing intervals from unison to 10ths, melodic or harmonic</span></button>
     <button class="mode" disabled><span class="ic" style="background:#9B8CFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M3 7h18M3 11h18M3 15h18M9 19V9l8-2v10"/></svg></span><b>Sight-sing</b><span class="tag">Coming next</span></button>
   </div>
   <h3 style="font-size:18px;margin-top:24px">Your progress</h3>
@@ -146,6 +156,7 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
     <div class="opts">
       <label class="opt"><span>Key (home note)</span><select id="oKey"></select></label>
       <label class="opt"><span>Octave</span><select id="oOct"><option value="-12">Low (men's voices)</option><option value="0" selected>Middle</option><option value="12">High</option></select></label>
+      <label class="opt"><span>Instrument</span><select id="oInst"></select></label>
       <label class="opt"><span>How long each note sounds</span><select id="oNote"><option value="1">1 s</option><option value="2">2 s</option><option value="3" selected>3 s</option></select></label>
       <label class="opt"><span>Time to answer each note</span><select id="oTimer"><option value="0">No timer</option><option value="5">5 s</option><option value="8" selected>8 s</option><option value="11">11 s</option></select></label>
       <label class="opt"><span>Notes on the staff</span><select id="oStaff"><option value="show" selected>Show while playing</option><option value="after">Show after I answer</option><option value="off">Hide the staff</option></select></label>
@@ -178,6 +189,45 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   </div>
 </section>
 
+<!-- INTERVAL SETUP -->
+<section id="ivsetup" class="screen" aria-labelledby="ivsTitle">
+  <div class="row" style="margin-bottom:18px"><button class="icon" data-go="home" aria-label="Back to home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ivsTitle" style="font-size:26px">Set up Intervals</h1></div>
+  <div class="set">
+    <div><div class="lbl">Task</div><div class="chips" id="ivTask"></div></div>
+    <div><div class="lbl">Melodic or harmonic</div><div class="chips" id="ivType"></div></div>
+    <div><div class="lbl">Interval set</div><div class="chips" id="ivPreset"></div></div>
+    <div><div class="lbl">Intervals included (tap to switch on or off)</div><div class="chips" id="ivSel"></div></div>
+    <div class="opts">
+      <label class="opt"><span>Clef</span><select id="ivClef"><option value="treble">Treble (G) clef</option><option value="bass">Bass (F) clef</option><option value="both">Both, mixed</option></select></label>
+      <label class="opt"><span>Instrument</span><select id="ivInst"></select></label>
+      <label class="opt"><span>Time to answer</span><select id="ivTimer"><option value="0">No timer</option><option value="8">8 s</option><option value="12">12 s</option><option value="16">16 s</option></select></label>
+      <label class="opt"><span>Practise my weak intervals more often</span><input type="checkbox" id="ivFocus"></label>
+      <label class="opt"><span>Hear mode: show the first note on the staff</span><input type="checkbox" id="ivPeek"></label>
+    </div>
+    <button class="pri" id="ivStartBtn">Start 10 intervals</button>
+  </div>
+</section>
+
+<!-- INTERVAL GAME -->
+<section id="iv" class="screen" aria-labelledby="ivTitle">
+  <div class="row sp" style="margin-bottom:14px">
+    <button class="icon" id="ivQuit" aria-label="Stop and go home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div style="text-align:center"><h1 id="ivTitle" style="font-size:18px">Intervals</h1><div class="small" id="ivSub"></div></div>
+    <button class="icon" id="ivReplay" aria-label="Play again"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
+  </div>
+  <div class="game">
+    <div class="status">
+      <div class="small" id="ivRound">Trial 1</div>
+      <div class="big" id="ivBig" aria-live="assertive" style="font-size:clamp(22px,4vw,32px)">Get ready</div>
+      <div class="staffbox"><div class="stitle" id="ivStitle"></div><div id="ivStaff"></div></div>
+      <div class="bar" aria-hidden="true"><i id="ivTimer"></i></div>
+      <div class="row sp" style="width:100%"><span class="small" id="ivTally"></span></div>
+      <div class="note" id="ivFb" aria-live="polite" hidden></div>
+    </div>
+    <div id="ivPad"></div>
+  </div>
+</section>
+
 <!-- RESULTS -->
 <section id="results" class="screen" aria-labelledby="rTitle">
   <div style="display:grid;gap:16px;max-width:720px;margin:0 auto">
@@ -189,8 +239,8 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
     </div>
     <div class="stats" id="rStats"></div>
     <div class="card" style="display:grid;gap:12px"><b id="rListTitle">Trial by trial</b><div id="rList" style="display:grid;gap:14px"></div></div>
-    <div class="card" style="display:grid;gap:10px"><b>Note-to-note moves you miss most</b><div id="rWeak" style="display:grid;gap:8px"></div></div>
-    <div class="row"><button class="btn" style="flex:1;min-height:52px" data-go="home">Home</button><button class="btn" style="flex:1;min-height:52px" data-go="setup">Settings</button><button class="pri" style="flex:2" id="again">Play again</button></div>
+    <div class="card" style="display:grid;gap:10px"><b id="rWeakTitle">Note-to-note moves you miss most</b><div id="rWeak" style="display:grid;gap:8px"></div></div>
+    <div class="row"><button class="btn" style="flex:1;min-height:52px" data-go="home">Home</button><button class="btn" style="flex:1;min-height:52px" id="rSet">Settings</button><button class="pri" style="flex:2" id="again">Play again</button></div>
   </div>
 </section>
 </div>
@@ -221,17 +271,47 @@ function audio(){if(!ac){session(mic?'play-and-record':'playback');ac=new (windo
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
   if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
 document.addEventListener('pointerdown',()=>{audio()},{once:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMic();if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMic();if(IV.on){IV.gen++;IV.on=false;cancelAnimationFrame(IV.raf);show('home')}if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
 const tonicMidi=()=>60+cfg.key-(cfg.key>6?12:0)+cfg.oct;
-function tone(semi,when=0,dur=.8,vol=.32){
-  const a=audio(),t=a.currentTime+when,f=midiHz(tonicMidi()+semi),g=a.createGain(),rel=Math.min(.35,dur*.3);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(vol*.55,t+.3);
-  g.gain.setValueAtTime(vol*.55,t+.3);g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.max(.31,dur-rel));g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-  g.connect(a.destination);
-  [[1,'triangle',.7],[2,'sine',.22],[3,'sine',.07]].forEach(([h,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=v;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.05)});
-  playingUntil=Math.max(playingUntil,performance.now()+(when+dur+.2)*1000);
+/* ---------- instruments ---------- */
+const INSTR=[['piano','Piano'],['oboe','Oboe'],['cello','Cello'],['organ','Organ'],['pan','Steel pan']];
+function env(g,t,peak,att,dur,rel,sus){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setValueAtTime(peak,t+att);g.gain.linearRampToValueAtTime(peak*(sus??1),t+Math.max(att+.01,dur-rel));g.gain.linearRampToValueAtTime(0,t+dur)}
+function vib(a,o,t,f,depth,delay){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=5.4;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(0,t+delay);lg.gain.linearRampToValueAtTime(f*depth,t+delay+.4);l.connect(lg).connect(o.frequency);return l}
+function voice(f,t,dur,vol,inst){
+  const a=ac,out=a.createGain();out.connect(a.destination);const stops=[];
+  const osc=(type,fr)=>{const o=a.createOscillator();o.type=type;o.frequency.value=fr;stops.push(o);return o};
+  if(inst==='organ'){
+    env(out,t,vol*.8,.03,dur,.08,1);
+    [[1,.5],[2,.35],[3,.16],[4,.14],[6,.05],[8,.05]].forEach(([h,v])=>{const o=osc('sine',f*h),g=a.createGain();g.gain.value=v;o.connect(g).connect(out)});
+  }else if(inst==='oboe'){
+    env(out,t,vol*.9,.07,dur,.12,.92);
+    const o=osc('sawtooth',f),p=osc('square',f*1.002),pg=a.createGain();pg.gain.value=.35;
+    const b1=a.createBiquadFilter(),b2=a.createBiquadFilter(),lp=a.createBiquadFilter(),m=a.createGain();
+    b1.type='bandpass';b1.frequency.value=1150;b1.Q.value=1.6;b2.type='bandpass';b2.frequency.value=2900;b2.Q.value=3;lp.type='lowpass';lp.frequency.value=5000;m.gain.value=2.2;
+    o.connect(b1);o.connect(b2);p.connect(pg).connect(b1);b1.connect(m);b2.connect(m);m.connect(lp).connect(out);
+    stops.push(vib(a,o,t,f,.004,.3),vib(a,p,t,f,.004,.3));
+  }else if(inst==='cello'){
+    env(out,t,vol*.85,.14,dur,.18,1.05);
+    const o=osc('sawtooth',f),o2=osc('sawtooth',f*1.003),lp=a.createBiquadFilter(),pk=a.createBiquadFilter(),pk2=a.createBiquadFilter(),m=a.createGain();
+    lp.type='lowpass';lp.frequency.value=Math.min(2400,f*9);lp.Q.value=.7;pk.type='peaking';pk.frequency.value=260;pk.gain.value=6;pk.Q.value=1.2;pk2.type='peaking';pk2.frequency.value=650;pk2.gain.value=3;m.gain.value=.55;
+    o.connect(lp);o2.connect(lp);lp.connect(pk).connect(pk2).connect(m).connect(out);
+    stops.push(vib(a,o,t,f,.006,.35),vib(a,o2,t,f,.006,.35));
+  }else if(inst==='pan'){
+    const len=Math.min(dur,2.6);out.gain.value=1;
+    [[1,1,len],[2,.55,len*.6],[3,.22,len*.4],[4.02,.12,len*.25],[2.76,.18,.09]].forEach(([h,v,d])=>{const o=osc('sine',f*h),g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v*.8,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(g).connect(out)});
+    dur=len;
+  }else{ /* piano */
+    out.gain.value=1;
+    [[1,.6,1],[2,.3,.7],[3,.15,.5],[4,.08,.35],[5,.05,.25]].forEach(([h,v,k])=>{const o=osc(h===1?'triangle':'sine',f*h*(1+.0004*h*h)),g=a.createGain(),dk=Math.max(.4,Math.min(dur,3.2*k));
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v,t+.006);g.gain.exponentialRampToValueAtTime(vol*v*.3,t+.25);g.gain.exponentialRampToValueAtTime(.0004,t+Math.min(dur,dk+.3));
+      o.connect(g).connect(out)});
+  }
+  stops.forEach(o=>{o.start(t);o.stop(t+dur+.05)});
+  playingUntil=Math.max(playingUntil,performance.now()+((t-a.currentTime)+dur+.2)*1000);
 }
+function tone(semi,when=0,dur=.8,vol=.32){const a=audio();voice(midiHz(tonicMidi()+semi),a.currentTime+when,dur,vol,cfg.inst||'piano')}
+function toneMidi(m,when=0,dur=1,vol=.3,inst){const a=audio();voice(midiHz(m),a.currentTime+when,dur,vol,inst||cfg.inst||'piano')}
 function startDrone(){stopDrone();if(!cfg.drone)return;const a=audio(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=midiHz(tonicMidi()-12);g.gain.value=0;g.gain.linearRampToValueAtTime(.06,a.currentTime+.5);o.connect(g).connect(a.destination);o.start();drone={o,g}}
 function stopDrone(){if(drone){try{drone.g.gain.linearRampToValueAtTime(0,ac.currentTime+.2);drone.o.stop(ac.currentTime+.25)}catch(e){}drone=null}}
 
@@ -250,7 +330,7 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   if(g==='quick'){cfg.input='Ladder';cfg.scale='major';cfg.key=0;cfg.style='trials';start()}
   else if(g==='singsetup'){cfg.input='Sing';renderSetup();show('setup')}
-  else if(g==='setup'){renderSetup();show('setup')} else show(g)});
+  else if(g==='setup'){renderSetup();show('setup')} else if(g==='ivsetup'){renderIvSetup();show('ivsetup')} else show(g)});
 
 /* ---------- home ---------- */
 function renderHome(){
@@ -258,9 +338,10 @@ function renderHome(){
   const days=[...new Set(hist.map(h=>h.d))];
   let st=0;const d=new Date();for(let i=0;i<400;i++){const k=ymd(d);if(days.includes(k))st++;else if(i>0)break;d.setDate(d.getDate()-1)}
   $('streak').textContent=st+'-day streak';
-  const tr=hist.filter(h=>h.mode==='trials'),sd=hist.filter(h=>h.mode!=='trials');
+  const tr=hist.filter(h=>h.mode==='trials'),sd=hist.filter(h=>!h.mode||h.mode==='sudden'),ivh=hist.filter(h=>h.mode==='intervals');
   const cards=[['Sessions played',hist.length]];
   if(tr.length)cards.push(['Best note accuracy',Math.max(...tr.map(h=>h.pct))+'%'],['Average accuracy',Math.round(tr.reduce((a,h)=>a+h.pct,0)/tr.length)+'%']);
+  if(ivh.length)cards.push(['Best interval score',Math.max(...ivh.map(h=>h.pct))+'%']);
   if(sd.length)cards.push(['Longest chain',Math.max(...sd.map(h=>h.s))+' notes']);
   $('stats').innerHTML=cards.map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
   $('recent').innerHTML=hist.length?hist.slice(-6).reverse().map(h=>`<div class="row sp" style="padding:4px 0;border-bottom:1px solid #2F2A58"><span>${esc(h.d)} · ${esc(h.sc)} · ${esc(h.in)}</span><b style="color:var(--ink);white-space:nowrap">${esc(h.txt||h.s+' notes')}</b></div>`).join(''):'No sessions yet. Your scores are saved on this device.';
@@ -277,14 +358,15 @@ function renderSetup(){
   chips('cLen',[['grow','Growing: 1 to 10'],['3','3 notes'],['4','4 notes'],['5','5 notes'],['6','6 notes']],'len');
   $('lenWrap').hidden=!isTrials();
   $('oKey').innerHTML=KEYS.map((k,i)=>`<option value="${i}" ${i===cfg.key?'selected':''}>${k}</option>`).join('');
+  $('oInst').innerHTML=INSTR.map(([v,l])=>`<option value="${v}" ${v===(cfg.inst||'piano')?'selected':''}>${l}</option>`).join('');
   $('oOct').value=String(cfg.oct);$('oNote').value=String(cfg.noteLen);$('oTimer').value=String(cfg.timer);$('oStaff').value=cfg.staff;$('oCad').checked=cfg.cad;$('oDrone').checked=cfg.drone;
 }
 document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;cfg[c.dataset.k]=c.dataset.v;renderSetup()});
-$('startBtn').onclick=()=>{cfg.key=+$('oKey').value;cfg.oct=+$('oOct').value;cfg.noteLen=+$('oNote').value;cfg.timer=+$('oTimer').value;cfg.staff=$('oStaff').value;cfg.cad=$('oCad').checked;cfg.drone=$('oDrone').checked;start()};
+$('startBtn').onclick=()=>{cfg.inst=$('oInst').value;cfg.key=+$('oKey').value;cfg.oct=+$('oOct').value;cfg.noteLen=+$('oNote').value;cfg.timer=+$('oTimer').value;cfg.staff=$('oStaff').value;cfg.cad=$('oCad').checked;cfg.drone=$('oDrone').checked;start()};
 
 /* ---------- game ---------- */
 function start(){
-  store.set('cfg',cfg);audio();
+  store.set('cfg',cfg);audio();lastMode='echo';IV.on=false;IV.gen++;cancelAnimationFrame(IV.raf);
   Object.assign(S,{seq:[],chain:[],ans:[],trials:[],idx:0,round:0,trial:0,phase:'intro',miss:null,gen:S.gen+1,playing:-1,reveal:false});
   show('game');renderSeg();renderPad();renderTally();
   $('gSub').textContent=`${SCALES[cfg.scale].label} · ${scale()[0][1]} = ${KEYS[cfg.key]}`;
@@ -369,10 +451,11 @@ function finish(){
     $('rList').innerHTML=`<div class="trow"><div class="tnum">${S.seq.length}<small>notes</small></div><div class="staffbox">${staffSVG(S.seq,S.ans,true,-1,'show')}</div><button class="icon" data-play="sd" aria-label="Play the pattern"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`;
   }
   store.set('hist',hist.slice(-200));
-  renderWeak();show('results');
+  $('rWeakTitle').textContent='Note-to-note moves you miss most';renderWeak();show('results');
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;audio();const seq=b.dataset.play==='sd'?S.seq:S.trials[+b.dataset.play].seq;seq.forEach((s,i)=>tone(s,i*1.1,1))});
-$('again').onclick=start;
+$('again').onclick=()=>lastMode==='iv'?ivStart():start();
+$('rSet').onclick=()=>{if(lastMode==='iv'){renderIvSetup();show('ivsetup')}else{renderSetup();show('setup')}};
 $('replay').onclick=()=>{if(S.phase==='turn')playSeq()};
 $('quit').onclick=()=>{S.gen++;S.phase='idle';stopTimer();stopMic();stopDrone();show('home')};
 
@@ -477,7 +560,7 @@ async function startMic(){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
     session('play-and-record');
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
-    if(cfg.input!=='Sing'){stream.getTracks().forEach(t=>t.stop());session('playback');return}
+    if(!(IV.on?ivc.task==='sing':cfg.input==='Sing')){stream.getTracks().forEach(t=>t.stop());session('playback');return}
     const a=audio(),src=a.createMediaStreamSource(stream),an=a.createAnalyser();an.fftSize=2048;src.connect(an);
     mic={stream,an,buf:new Float32Array(an.fftSize),cand:null,since:0,last:null,silent:0,raf:0};
     if(st())st().textContent='Listening';
@@ -501,6 +584,7 @@ function loopMic(){
   if(!mic)return;
   mic.an.getFloatTimeDomainData(mic.buf);
   const f=detect(mic.buf,ac.sampleRate),now=performance.now();
+  if(IV.on){ivMicFrame(f,now);mic.raf=requestAnimationFrame(loopMic);return}
   const busy=now<playingUntil||S.phase!=='turn';
   const sung=$('sung'),nd=$('needle'),ce=$('cents');
   if(f>0&&f<1400&&f>70){
@@ -531,8 +615,210 @@ function detect(buf,sr){
   return sr/T;
 }
 
+/* ---------- intervals ---------- */
+const IVLIST=[['P1',1,0],['A1',1,1],['m2',2,1],['M2',2,2],['A2',2,3],['m3',3,3],['M3',3,4],['d4',4,4],['P4',4,5],['A4',4,6],['d5',5,6],['P5',5,7],['A5',5,8],['m6',6,8],['M6',6,9],['d7',7,9],['m7',7,10],['M7',7,11],['P8',8,12],['m9',9,13],['M9',9,14],['m10',10,15],['M10',10,16]].map(([id,n,semi])=>({id,q:id.slice(0,1),n,semi}));
+const IVB=Object.fromEntries(IVLIST.map(v=>[v.id,v]));
+const QN={P:'perfect',M:'major',m:'minor',A:'augmented',d:'diminished'};
+const ORD=['','unison','2nd','3rd','4th','5th','6th','7th','octave','9th','10th'];
+const ivName=v=>{const s=QN[v.q]+' '+ORD[v.n];return s[0].toUpperCase()+s.slice(1)};
+const CORE=['m2','M2','m3','M3','P4','A4','P5','m6','M6','m7','M7','P8'];
+const IVPRE={core:['Core: m2 to P8',CORE],all:['All qualities (aug/dim)',['P1','A1','m2','M2','A2','m3','M3','d4','P4','A4','d5','P5','A5','m6','M6','d7','m7','M7','P8']],wide:['Up to 10ths',['P1',...CORE,'m9','M9','m10','M10']],every:['Everything',IVLIST.map(v=>v.id)]};
+let ivc=Object.assign({task:'hear',type:'up',preset:'core',sel:CORE.slice(),clef:'treble',timer:12,focus:true,peek:false},store.get('ivcfg',{}));
+const IV={on:false,gen:0,trial:0,cur:null,res:[],phase:'idle',timerEnd:0,raf:0};
+let lastMode='echo';
+const LET='CDEFGAB',NAT=[0,2,4,5,7,9,11];
+const ROOTS=[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[0,0],[1,0],[3,0],[4,0],[5,0],[6,-1],[2,-1],[5,-1],[3,1],[0,1],[1,-1]];
+const nMidi=(L,oct,acc)=>12*(oct+1)+NAT[L]+acc;
+const accS=a=>a>0?'♯':a<0?'♭':'';
+const nName=x=>LET[x.L]+accS(x.acc)+x.oct;
+function makeIv(iv,dir,clef){
+  const [lo,hi]=clef==='bass'?[38,64]:[57,84];
+  for(let k=0;k<400;k++){
+    const [L,acc]=ROOTS[Math.floor(Math.random()*ROOTS.length)],oct=2+Math.floor(Math.random()*4);
+    const a={L,acc,oct,midi:nMidi(L,oct,acc)};
+    const st=oct*7+L+dir*(iv.n-1),L2=((st%7)+7)%7,oct2=Math.floor(st/7);
+    const m2=a.midi+dir*iv.semi,acc2=m2-nMidi(L2,oct2,0);
+    if(Math.abs(acc2)>1)continue;
+    const b={L:L2,acc:acc2,oct:oct2,midi:m2};
+    if(Math.min(a.midi,b.midi)<lo||Math.max(a.midi,b.midi)>hi)continue;
+    return {a,b};
+  }
+  return null;
+}
+function ivStaff(cur,showA,showB,colA,colB,clef){
+  const W=200,H=136,Y=p=>80-p*5,ref=clef==='bass'?18:30;
+  const C={ink:'#15122B',mut:'#8A85A8'};
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W*1.5}" role="img" aria-label="Interval on a ${clef} staff">`;
+  for(let k=0;k<5;k++)s+=`<line x1="2" x2="${W-2}" y1="${Y(k*2)}" y2="${Y(k*2)}" stroke="#6B6690"/>`;
+  s+=clef==='bass'?`<text x="6" y="${Y(6)+22}" font-family="'Noto Music','Apple Symbols','Segoe UI Symbol',serif" font-size="38" fill="${C.ink}">𝄢</text>`:`<text x="4" y="${Y(0)+9}" font-family="'Noto Music','Apple Symbols','Segoe UI Symbol',serif" font-size="64" fill="${C.ink}">𝄞</text>`;
+  const pa=cur.a.oct*7+cur.a.L-ref,pb=cur.b.oct*7+cur.b.L-ref;
+  const harm=cur.harm,close=Math.abs(pa-pb)<=1;
+  const xa=harm?118:92,xb=harm?(close?131:118):152;
+  const one=(x,p,n,col,dx)=>{let t='';const y=Y(p);
+    for(let q=-2;q>=p;q-=2)t+=`<line x1="${x-10}" x2="${x+10}" y1="${Y(q)}" y2="${Y(q)}" stroke="#6B6690"/>`;
+    for(let q=10;q<=p;q+=2)t+=`<line x1="${x-10}" x2="${x+10}" y1="${Y(q)}" y2="${Y(q)}" stroke="#6B6690"/>`;
+    if(n.acc)t+=`<text x="${x-15-dx}" y="${y+5}" text-anchor="middle" font-size="15" fill="${col}">${accS(n.acc)}</text>`;
+    t+=`<ellipse cx="${x}" cy="${y}" rx="6.4" ry="4.6" transform="rotate(-20 ${x} ${y})" fill="${col}"/>`;
+    if(!harm)t+=p<4?`<line x1="${x+5.8}" x2="${x+5.8}" y1="${y-1}" y2="${y-31}" stroke="${col}" stroke-width="1.4"/>`:`<line x1="${x-5.8}" x2="${x-5.8}" y1="${y+1}" y2="${y+31}" stroke="${col}" stroke-width="1.4"/>`;
+    return t};
+  const q=(x)=>`<text x="${x}" y="${Y(4)+7}" text-anchor="middle" font-size="20" font-weight="700" font-family="Inter,sans-serif" fill="#B9B5CF">?</text>`;
+  const both=cur.a.acc&&cur.b.acc&&harm&&Math.abs(pa-pb)<6;
+  let dxA=0,dxB=0;
+  if(harm&&close){dxB=cur.b.acc?13:0;dxA=cur.a.acc&&cur.b.acc?12:0}else if(both){dxA=pa<pb?12:0;dxB=pb<pa?12:0}
+  s+=showA?one(xa,pa,cur.a,colA,dxA):q(xa);
+  s+=showB?one(xb,pb,cur.b,colB,dxB):(harm&&showA?'':q(xb));
+  if(showA)s+=`<text x="${harm?xa-30:xa}" y="118" text-anchor="middle" font-size="11" font-family="Inter,sans-serif" fill="${C.mut}">${nName(cur.a)}</text>`;
+  if(showB)s+=`<text x="${harm?xb+30:xb}" y="118" text-anchor="middle" font-size="11" font-family="Inter,sans-serif" fill="${C.mut}">${nName(cur.b)}</text>`;
+  return s+'</svg>';
+}
+function ivPlay(cur,slow){
+  const a=audio(),t=0;
+  if(cur.harm){toneMidi(cur.a.midi,0,2.2,.24);toneMidi(cur.b.midi,0,2.2,.24);return 2400}
+  const d=slow?1.4:1.2;toneMidi(cur.a.midi,0,d);toneMidi(cur.b.midi,d+.15,d);return (2*d+.3)*1000;
+}
+function ivWait(ms){const g=IV.gen;return new Promise((r,j)=>setTimeout(()=>g===IV.gen?r():j('stop'),ms))}
+
+/* setup */
+function ivChips(el,opts,key,obj){$(el).innerHTML=opts.map(([v,l])=>`<button class="chip" aria-pressed="${String(obj[key])===v}" data-ivk="${key}" data-v="${v}">${l}</button>`).join('')}
+function renderIvSetup(){
+  ivChips('ivTask',[['hear','Hear it: name the interval'],['read','Read it: name the written interval'],['sing','Sing it: sing the second note']],'task',ivc);
+  ivChips('ivType',[['up','Melodic ↑'],['down','Melodic ↓'],['harm','Harmonic'],['mix','Mixed']],'type',ivc);
+  ivChips('ivPreset',Object.entries(IVPRE).map(([k,v])=>[k,v[0]]).concat([['custom','My own choice']]),'preset',ivc);
+  $('ivSel').innerHTML=IVLIST.map(v=>`<button class="chip sm" aria-pressed="${ivc.sel.includes(v.id)}" data-ivsel="${v.id}" title="${ivName(v)}">${v.id}</button>`).join('');
+  $('ivClef').value=ivc.clef;$('ivTimer').value=String(ivc.timer);$('ivFocus').checked=ivc.focus;$('ivPeek').checked=ivc.peek;
+  $('ivInst').innerHTML=INSTR.map(([v,l])=>`<option value="${v}" ${v===(cfg.inst||'piano')?'selected':''}>${l}</option>`).join('');
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-ivk]');if(c){const k=c.dataset.ivk;ivc[k]=c.dataset.v;if(k==='preset'&&IVPRE[c.dataset.v])ivc.sel=IVPRE[c.dataset.v][1].slice();renderIvSetup();return}
+  const t=e.target.closest('[data-ivsel]');if(t){const id=t.dataset.ivsel;ivc.sel=ivc.sel.includes(id)?ivc.sel.filter(x=>x!==id):ivc.sel.concat(id);ivc.preset='custom';renderIvSetup()}
+});
+$('ivInst').addEventListener('change',()=>{cfg.inst=$('ivInst').value;store.set('cfg',cfg);audio();toneMidi(67,0,1.2)});
+$('ivStartBtn').onclick=()=>{
+  if(ivc.sel.length<2){$('ivStartBtn').textContent='Pick at least 2 intervals';setTimeout(()=>$('ivStartBtn').textContent='Start 10 intervals',1800);return}
+  ivc.clef=$('ivClef').value;ivc.timer=+$('ivTimer').value;ivc.focus=$('ivFocus').checked;ivc.peek=$('ivPeek').checked;cfg.inst=$('ivInst').value;store.set('cfg',cfg);ivStart()};
+
+/* game */
+function ivStart(){
+  store.set('ivcfg',ivc);audio();lastMode='iv';
+  S.gen++;S.phase='idle';stopTimer();stopDrone();$('pad').innerHTML='';
+  Object.assign(IV,{on:true,gen:IV.gen+1,trial:0,cur:null,res:[],phase:'intro'});
+  const taskL={hear:'Hear it',read:'Read it',sing:'Sing it'}[ivc.task];
+  $('ivSub').textContent=`${taskL} · ${INSTR.find(i=>i[0]===(cfg.inst||'piano'))[1]}`;
+  $('ivReplay').hidden=ivc.task==='read';
+  ivPadRender();show('iv');ivTally();
+  if(ivc.task==='sing'){stopMic();startMic()}else stopMic();
+  ivNext();
+}
+function ivPick(){
+  const st=store.get('ivstats',{});
+  const pool=IVLIST.filter(v=>ivc.sel.includes(v.id)).filter(v=>!(ivc.task==='sing'&&v.n===1&&v.q==='P'&&ivc.sel.length>2));
+  const w=pool.map(v=>{if(!ivc.focus)return 1;const r=st[v.id];return r&&r[0]?1+3*(1-r[1]/r[0]):1.5});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0)return pool[i]}return pool[pool.length-1];
+}
+async function ivNext(){
+  try{
+    IV.trial++;IV.phase='listen';ivStop();$('ivFb').hidden=true;
+    let type=ivc.type==='mix'?['up','down','harm'][Math.floor(Math.random()*3)]:ivc.type;
+    if(ivc.task==='sing'&&type==='harm')type='up';
+    const clef=ivc.clef==='both'?(Math.random()<.5?'treble':'bass'):ivc.clef;
+    const iv=ivPick();const pair=makeIv(iv,type==='down'?-1:1,clef);
+    IV.cur={iv,type,harm:type==='harm',clef,...pair};
+    const tl={up:'Melodic ↑',down:'Melodic ↓',harm:'Harmonic'}[type];
+    $('ivRound').textContent=`Trial ${IV.trial} of ${TRIALS} · ${tl} · ${clef==='bass'?'bass':'treble'} clef`;
+    $('ivStitle').textContent=tl;
+    document.querySelectorAll('.ivb').forEach(b=>b.classList.remove('ok','bad'));
+    const c=IV.cur;
+    if(ivc.task==='read'){
+      $('ivStaff').innerHTML=ivStaff(c,true,true,'#15122B','#15122B',clef);ivSetBig('What is this interval?');
+    }else if(ivc.task==='sing'){
+      $('ivStaff').innerHTML=ivStaff(c,true,false,'#15122B','#15122B',clef);
+      ivSetBig(`Sing a ${ivName(iv).toLowerCase()} ${type==='down'?'below':'above'}`);
+      await ivWait(500);toneMidi(c.a.midi,0,1.6);await ivWait(1900);
+    }else{
+      $('ivStaff').innerHTML=ivStaff(c,ivc.peek,false,'#15122B','#15122B',clef);ivSetBig('Listen…');
+      await ivWait(500);const ms=ivPlay(c);await ivWait(ms+150);ivSetBig('Which interval?');
+    }
+    IV.phase='turn';if(ivc.task==='sing'){ivSetBig(`Sing a ${ivName(iv).toLowerCase()} ${type==='down'?'below':'above'} now`);if(mic){mic.last=null;mic.cand=null}}
+    ivTimerStart();
+  }catch(e){}
+}
+function ivSetBig(t,c){const b=$('ivBig');b.textContent=t;b.style.color=c||'var(--ink)'}
+function ivTimerStart(){ivStop();if(!ivc.timer){$('ivTimer').style.width='0';return}
+  IV.timerEnd=performance.now()+ivc.timer*1000;
+  const tick=()=>{const left=IV.timerEnd-performance.now();$('ivTimer').style.width=Math.max(0,left/(ivc.timer*10))+'%';if(left<=0){ivAnswer(null);return}IV.raf=requestAnimationFrame(tick)};tick()}
+function ivStop(){cancelAnimationFrame(IV.raf)}
+function ivAnswer(ans,sungMidi){
+  if(!IV.on||IV.phase!=='turn')return;
+  ivStop();IV.phase='fb';
+  const c=IV.cur,iv=c.iv;let ok,enh=false;
+  if(ivc.task==='sing'){ok=ans!==null&&pcOf(ans)===pcOf(c.b.midi)}
+  else{ok=ans===iv.id||(ivc.task==='hear'&&ans!==null&&IVB[ans].semi===iv.semi);enh=ok&&ans!==iv.id}
+  IV.res.push({c,ans,ok,enh,sung:sungMidi});
+  const st=store.get('ivstats',{}),r=st[iv.id]||[0,0];r[0]++;if(ok)r[1]++;st[iv.id]=r;store.set('ivstats',st);
+  $('ivStaff').innerHTML=ivStaff(c,true,true,'#15122B',ok?'#0F8A72':'#D6333A',c.clef);
+  $('ivStitle').textContent=`${ivName(iv)} · ${nName(c.a)} to ${nName(c.b)} · ${iv.semi} semitone${iv.semi===1?'':'s'}`;
+  ivSetBig(ok?'✓ '+ivName(iv):'✕ '+ivName(iv),ok?'var(--teal)':'var(--coral)');
+  let fb;
+  if(ivc.task==='sing'){fb=ans===null?'No steady note was heard in time.':ok?`You sang ${SHARPN[pcOf(ans)].join('')}, right on target.`:`You sang ${SHARPN[pcOf(ans)].join('')}; the target was ${LET[c.b.L]+accS(c.b.acc)}.`}
+  else if(ans===null)fb='Time ran out.';
+  else if(enh)fb=`${ans} sounds the same as ${iv.id}. Written like this, it is a ${ivName(iv).toLowerCase()}.`;
+  else fb=ok?`Right: ${ivName(iv).toLowerCase()}, ${iv.semi} semitones.`:`You chose ${ivName(IVB[ans]).toLowerCase()}. It was a ${ivName(iv).toLowerCase()} (${iv.semi} semitones).`;
+  $('ivFb').textContent=fb;$('ivFb').hidden=false;
+  document.querySelectorAll('.ivb').forEach(b=>{if(b.dataset.iv===iv.id)b.classList.add('ok');else if(b.dataset.iv===ans)b.classList.add(ok?'ok':'bad')});
+  ivTally();
+  const ms=ivc.task==='hear'&&ok?0:ivPlay(c);
+  ivWait(Math.max(2600,ms+900)).then(()=>IV.trial<TRIALS?ivNext():ivFinish()).catch(()=>{});
+}
+function ivTally(){const n=IV.res.length,r=IV.res.filter(x=>x.ok).length;$('ivTally').textContent=n?`${r} of ${n} right · ${Math.round(r/n*100)}%`:`${TRIALS} intervals · mistakes don't stop you`}
+function ivPadRender(){
+  if(ivc.task==='sing'){
+    $('ivPad').innerHTML=`<div class="card sing"><div class="row sp"><b>Microphone</b><span class="small" id="micState">Starting…</span></div><div class="sungnote" id="sung" aria-live="polite">–</div><div class="meter" aria-hidden="true"><div class="needle" id="needle"></div></div><div class="row sp small"><span>flat</span><span id="cents">in tune</span><span>sharp</span></div><div class="tip">Sing only the second note and hold it steadily for about half a second. Any octave counts.</div><div id="micMsg"></div><div class="row" style="flex-wrap:wrap"><button class="btn" id="ivHearA">Hear the first note</button><button class="btn" id="ivSkip">Skip</button></div></div>`;
+    $('ivHearA').onclick=()=>{if(IV.cur)toneMidi(IV.cur.a.midi,0,1.4)};$('ivSkip').onclick=()=>ivAnswer(null);
+    return;
+  }
+  const sel=IVLIST.filter(v=>ivc.sel.includes(v.id)),nums=[...new Set(sel.map(v=>v.n))],qo='dmPMA';
+  $('ivPad').innerHTML='<div class="ivgrid">'+nums.map(n=>`<div class="ivrow"><span>${ORD[n][0].toUpperCase()+ORD[n].slice(1)}</span><div class="ivbtns">${sel.filter(v=>v.n===n).sort((a,b)=>qo.indexOf(a.q)-qo.indexOf(b.q)).map(v=>`<button class="ivb" data-iv="${v.id}" aria-label="${ivName(v)}"><b>${v.id}</b><small>${QN[v.q]}</small></button>`).join('')}</div></div>`).join('')+'</div>';
+}
+$('ivPad').addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b)ivAnswer(b.dataset.iv)});
+$('ivReplay').onclick=()=>{if(!IV.cur||!IV.on)return;if(ivc.task==='sing')toneMidi(IV.cur.a.midi,0,1.4);else if(IV.phase==='turn'||IV.phase==='fb')ivPlay(IV.cur)};
+$('ivQuit').onclick=()=>{IV.gen++;IV.on=false;ivStop();stopMic();show('home')};
+function ivMicFrame(f,now){
+  const busy=now<playingUntil||IV.phase!=='turn';
+  const sung=$('sung'),nd=$('needle'),ce=$('cents');
+  if(f>0&&f<1400&&f>65){
+    const midi=69+12*Math.log2(f/440),near=Math.round(midi),cents=Math.round((midi-near)*100);
+    if(sung){sung.textContent=SHARPN[pcOf(near)].join('')+(Math.floor(near/12)-1);sung.style.color='var(--ink)'}
+    if(nd)nd.style.left=(50+cents)+'%';if(ce)ce.textContent=Math.abs(cents)<12?'in tune':(cents>0?cents+' cents sharp':(-cents)+' cents flat');
+    mic.silent=0;
+    if(busy){mic.cand=null}
+    else if(mic.cand!==near){mic.cand=near;mic.since=now}
+    else if(now-mic.since>450){mic.cand=null;ivAnswer(near,near)}
+  }else{if(!mic.silent)mic.silent=now;if(now-mic.silent>150){mic.cand=null;if(sung){sung.textContent='–'}}}
+}
+function ivFinish(){
+  IV.on=false;ivStop();stopMic();
+  const R=IV.res,n=R.length,r=R.filter(x=>x.ok).length,pct=n?Math.round(r/n*100):0;
+  const bk=`bestIV:${ivc.task}`,prev=store.get(bk,0);if(pct>prev)store.set(bk,pct);
+  const hist=store.get('hist',[]);hist.push({d:ymd(new Date()),mode:'intervals',pct,s:r,txt:`${r}/${n} intervals · ${pct}%`,sc:'Intervals',in:{hear:'Hear',read:'Read',sing:'Sing'}[ivc.task]});store.set('hist',hist.slice(-200));
+  $('rMode').textContent=`Intervals · ${{hear:'Hear it',read:'Read it',sing:'Sing it'}[ivc.task]} · ${INSTR.find(i=>i[0]===(cfg.inst||'piano'))[1]}`;
+  $('rScore').textContent=`${r}/${n}`;$('rTitle').textContent='intervals right';
+  $('rBest').textContent=pct>prev&&prev>0?`New best! (was ${prev}%)`:`Best for this task ${Math.max(prev,pct)}%`;
+  const by=t=>{const x=R.filter(e=>e.c.type===t);return x.length?`${x.filter(e=>e.ok).length} of ${x.length}`:null};
+  const cards=[['Accuracy',pct+'%'],['Melodic ↑',by('up')],['Melodic ↓',by('down')],['Harmonic',by('harm')],['Ran out of time',R.filter(e=>e.ans===null).length]].filter(c=>c[1]!==null);
+  $('rStats').innerHTML=cards.map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
+  $('rListTitle').textContent='Interval by interval';
+  $('rList').innerHTML=R.map((e,i)=>{const c=e.c,what=ivc.task==='sing'?(e.ans===null?'no note':'you sang '+SHARPN[pcOf(e.ans)].join('')):(e.ans===null?'no answer':e.ok?(e.enh?`you: ${e.ans} (same sound)`:'right'):'you: '+e.ans);
+    return `<div class="trow"><div class="tnum">#${i+1}<small>${c.iv.id} · ${what}</small></div><div class="staffbox">${ivStaff(c,true,true,'#15122B',e.ok?'#0F8A72':'#D6333A',c.clef)}</div><button class="icon" data-ivplay="${i}" aria-label="Play interval ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`}).join('');
+  const st=store.get('ivstats',{}),rows=Object.entries(st).filter(([,x])=>x[0]>=1).map(([k,x])=>[k,Math.round(x[1]/x[0]*100),x[0]]).sort((a,b)=>a[1]-b[1]).slice(0,8);
+  $('rWeakTitle').textContent='Intervals you find hardest (all sessions)';
+  const conf={};R.filter(e=>!e.ok&&e.ans&&ivc.task!=='sing').forEach(e=>{const k=`${e.c.iv.id} heard as ${e.ans}`;conf[k]=(conf[k]||0)+1});
+  $('rWeak').innerHTML=rows.map(([k,p,c])=>`<div class="wrow"><span>${k} <span class="small">(${c})</span></span><div class="bar"><i style="width:${p}%;background:${p<60?'var(--coral)':p<85?'#FFD166':'var(--teal)'}"></i></div><span style="text-align:right">${p}%</span></div>`).join('')+(Object.keys(conf).length?`<div class="small">Mix-ups this session: ${Object.entries(conf).map(([k,v])=>esc(k)+(v>1?` ×${v}`:'')).join(', ')}</div>`:'');
+  show('results');
+}
+$('rList').addEventListener('click',e=>{const b=e.target.closest('[data-ivplay]');if(b){ivPlay(IV.res[+b.dataset.ivplay].c,true)}});
+
 renderHome();
-window.SBDebug={S,cfg,answer,nameOf,spell};
+window.__ivStaff=ivStaff;window.SBDebug={S,cfg,answer,nameOf,spell,IV,ivc,ivAnswer,IVB,makeIv,IVLIST};
 }
 </script>
 </body>
