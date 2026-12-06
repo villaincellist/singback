@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Solfège ear-training game: hear a chain of notes, then sing or tap it back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E&display=block" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: warm, playful practice room at night; encouraging, never clinical
@@ -95,6 +96,16 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--teal)}
 @media(max-width:899px){#help{display:none}}
 .tip{font-size:13px;color:var(--mut)}
 kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
+.staffbox{width:100%;background:#FBFAFF;border-radius:16px;padding:8px 8px 4px;color:#15122B}
+.staffbox[hidden]{display:none}
+.stitle{font-size:13px;font-weight:600;color:#4A4470;text-align:left;padding:0 4px}
+.staffbox svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.trow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border-top:1px solid #2F2A58;padding-top:12px}
+.trow:first-child{border:0;padding-top:0}
+.trow .staffbox{padding:4px}
+.trow svg{max-height:120px;width:auto}
+.tnum{font:700 15px 'Space Grotesk',sans-serif;width:56px}
+.tnum small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -108,7 +119,7 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   </div>
   <div class="hero">
     <span style="font-size:13px;font-weight:600;color:#FFE9E2">Echo Chain</span>
-    <h2>Hear a chain of notes, sing or tap it back. One more note every round.</h2>
+    <h2>Hear a pattern, sing or tap it back. 10 trials, then your statistics.</h2>
     <div class="row" style="flex-wrap:wrap"><button class="btn" style="background:#15122B;color:#fff" data-go="quick">Quick start: C major, tap</button><button class="btn" style="background:rgba(21,18,43,.35);color:#fff" data-go="setup">Choose settings</button></div>
   </div>
   <h3 style="font-size:18px">Practice modes</h3>
@@ -121,7 +132,7 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   <h3 style="font-size:18px;margin-top:24px">Your progress</h3>
   <div class="stats" id="stats"></div>
   <div class="note" style="margin-top:12px">No sound on iPhone? Turn off Silent mode (the switch on the side) and turn the volume up. For singing, use headphones if you can, and allow the microphone when asked.</div>
-  <div class="card" style="margin-top:12px"><div class="lbl" style="margin:0 0 8px">Recent games</div><div id="recent" class="small">No games yet. Your scores are saved on this device.</div></div>
+  <div class="card" style="margin-top:12px"><div class="lbl" style="margin:0 0 8px">Recent sessions</div><div id="recent" class="small">No sessions yet. Your scores are saved on this device.</div></div>
 </section>
 
 <!-- SETUP -->
@@ -131,11 +142,13 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
     <div><div class="lbl">Answer with</div><div class="chips" id="cInput"></div></div>
     <div><div class="lbl">Scale</div><div class="chips" id="cScale"></div></div>
     <div><div class="lbl">Game style</div><div class="chips" id="cStyle"></div></div>
+    <div id="lenWrap"><div class="lbl">Notes in each trial</div><div class="chips" id="cLen"></div></div>
     <div class="opts">
       <label class="opt"><span>Key (home note)</span><select id="oKey"></select></label>
       <label class="opt"><span>Octave</span><select id="oOct"><option value="-12">Low (men's voices)</option><option value="0" selected>Middle</option><option value="12">High</option></select></label>
-      <label class="opt"><span>Tempo</span><select id="oTempo"><option>60</option><option>80</option><option selected>100</option><option>120</option><option>140</option></select></label>
-      <label class="opt"><span>Time to answer each note</span><select id="oTimer"><option value="0">No timer</option><option value="3">3 s</option><option value="5" selected>5 s</option><option value="8">8 s</option></select></label>
+      <label class="opt"><span>How long each note sounds</span><select id="oNote"><option value="1">1 s</option><option value="2">2 s</option><option value="3" selected>3 s</option></select></label>
+      <label class="opt"><span>Time to answer each note</span><select id="oTimer"><option value="0">No timer</option><option value="5">5 s</option><option value="8" selected>8 s</option><option value="11">11 s</option></select></label>
+      <label class="opt"><span>Notes on the staff</span><select id="oStaff"><option value="show" selected>Show while playing</option><option value="after">Show after I answer</option><option value="off">Hide the staff</option></select></label>
       <label class="opt"><span>Play Do–Mi–Sol–Do before starting</span><input type="checkbox" id="oCad" checked></label>
       <label class="opt"><span>Hold the home note as a drone</span><input type="checkbox" id="oDrone"></label>
     </div>
@@ -153,12 +166,13 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   <div class="game">
     <div class="status">
       <div class="seg" role="group" aria-label="Answer with" id="seg"></div>
-      <div class="small" id="round">Round 1</div>
+      <div class="small" id="round">Trial 1</div>
       <div class="big" id="big" aria-live="assertive">Get ready</div>
+      <div class="staffbox" id="staffbox"><div class="stitle" id="stitle"></div><div id="staff"></div></div>
       <div class="dots" id="dots" aria-hidden="true"></div>
       <div class="bar" aria-hidden="true"><i id="timer"></i></div>
-      <div class="row sp" style="width:100%"><span class="lives" id="lives"></span><span class="small" id="best"></span></div>
-      <div class="note" id="help">Tap the notes, or type <kbd>D</kbd> <kbd>R</kbd> <kbd>M</kbd> <kbd>F</kbd> <kbd>S</kbd> <kbd>L</kbd> <kbd>T</kbd> or <kbd>1</kbd>–<kbd>8</kbd>. Any octave counts.</div>
+      <div class="row sp" style="width:100%"><span class="small" id="tally"></span><span class="small" id="best"></span></div>
+      <div class="note" id="help"></div>
     </div>
     <div id="pad"></div>
   </div>
@@ -166,20 +180,17 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
 
 <!-- RESULTS -->
 <section id="results" class="screen" aria-labelledby="rTitle">
-  <div style="display:grid;gap:16px;max-width:640px;margin:0 auto">
+  <div style="display:grid;gap:16px;max-width:720px;margin:0 auto">
     <div style="text-align:center;display:grid;gap:4px;justify-items:center">
       <div class="small" id="rMode"></div>
       <div class="score" id="rScore">0</div>
-      <h1 id="rTitle" style="font-size:20px">notes in a row</h1>
+      <h1 id="rTitle" style="font-size:20px">trials fully right</h1>
       <div class="mut" id="rBest"></div>
     </div>
-    <div class="card" style="display:grid;gap:12px">
-      <b>The pattern</b>
-      <div class="pat" id="rPat"></div>
-      <div class="row" style="flex-wrap:wrap"><button class="btn" id="rHear">Hear it again</button><button class="btn" id="rSlow">Hear it slowly</button></div>
-    </div>
+    <div class="stats" id="rStats"></div>
+    <div class="card" style="display:grid;gap:12px"><b id="rListTitle">Trial by trial</b><div id="rList" style="display:grid;gap:14px"></div></div>
     <div class="card" style="display:grid;gap:10px"><b>Note-to-note moves you miss most</b><div id="rWeak" style="display:grid;gap:8px"></div></div>
-    <div class="row"><button class="btn" style="flex:1;min-height:52px" data-go="home">Home</button><button class="btn" style="flex:1;min-height:52px" data-go="setup">Change settings</button><button class="pri" style="flex:2" id="again">Play again</button></div>
+    <div class="row"><button class="btn" style="flex:1;min-height:52px" data-go="home">Home</button><button class="btn" style="flex:1;min-height:52px" data-go="setup">Settings</button><button class="pri" style="flex:2" id="again">Play again</button></div>
   </div>
 </section>
 </div>
@@ -200,7 +211,8 @@ const ALT={Mi:'Me',La:'Le',Ti:'Te'};
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('singback:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('singback:'+k,JSON.stringify(v))}catch(e){}}};
 
-let cfg=Object.assign({input:'Ladder',scale:'major',style:'sudden',key:0,oct:0,tempo:100,timer:5,cad:true,drone:false},store.get('cfg',{}));
+let cfg=Object.assign({input:'Ladder',scale:'major',style:'trials',len:'grow',key:0,oct:0,noteLen:3,timer:8,staff:'show',cad:true,drone:false},store.get('cfg',{}));
+if(cfg.v!==2){Object.assign(cfg,{style:'trials',len:'grow',noteLen:3,timer:8,staff:'show',v:2})}
 
 /* ---------- audio ---------- */
 let ac=null,drone=null,micOn=false,playingUntil=0;
@@ -212,61 +224,72 @@ document.addEventListener('pointerdown',()=>{audio()},{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMic();if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
 const tonicMidi=()=>60+cfg.key-(cfg.key>6?12:0)+cfg.oct;
-function tone(semi,when=0,dur=.8,vol=.35){
-  const a=audio(),t=a.currentTime+when,f=midiHz(tonicMidi()+semi),g=a.createGain();
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(vol*.35,t+.25);g.gain.exponentialRampToValueAtTime(.0008,t+dur+.4);
+function tone(semi,when=0,dur=.8,vol=.32){
+  const a=audio(),t=a.currentTime+when,f=midiHz(tonicMidi()+semi),g=a.createGain(),rel=Math.min(.35,dur*.3);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(vol*.55,t+.3);
+  g.gain.setValueAtTime(vol*.55,t+.3);g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.max(.31,dur-rel));g.gain.exponentialRampToValueAtTime(.0005,t+dur);
   g.connect(a.destination);
-  [[1,'triangle',.7],[2,'sine',.25],[3,'sine',.08]].forEach(([h,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=v;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.5)});
-  playingUntil=Math.max(playingUntil,performance.now()+(when+dur+.35)*1000);
+  [[1,'triangle',.7],[2,'sine',.22],[3,'sine',.07]].forEach(([h,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*h;og.gain.value=v;o.connect(og).connect(g);o.start(t);o.stop(t+dur+.05)});
+  playingUntil=Math.max(playingUntil,performance.now()+(when+dur+.2)*1000);
 }
 function startDrone(){stopDrone();if(!cfg.drone)return;const a=audio(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=midiHz(tonicMidi()-12);g.gain.value=0;g.gain.linearRampToValueAtTime(.06,a.currentTime+.5);o.connect(g).connect(a.destination);o.start();drone={o,g}}
 function stopDrone(){if(drone){try{drone.g.gain.linearRampToValueAtTime(0,ac.currentTime+.2);drone.o.stop(ac.currentTime+.25)}catch(e){}drone=null}}
 
 /* ---------- state ---------- */
-const S={seq:[],idx:0,round:0,phase:'idle',lives:1,miss:null,timerEnd:0,tid:0,raf:0,gen:0,lastPrev:null};
+const TRIALS=10;
+const S={seq:[],chain:[],ans:[],trials:[],idx:0,round:0,trial:0,phase:'idle',miss:null,timerEnd:0,raf:0,gen:0,playing:-1,reveal:false};
 const scale=()=>SCALES[cfg.scale].n;
-const nameOf=semi=>{const s=scale().find(x=>x[0]===semi)||scale().find(x=>x[0]%12===((semi%12)+12)%12);return s?s[1]:'?'};
-const bestKey=()=>`best:${cfg.scale}:${cfg.input==='Sing'?'sing':'tap'}`;
+const pcOf=s=>((s%12)+12)%12;
+const nameOf=semi=>{const s=scale().find(x=>x[0]===semi)||scale().find(x=>x[0]%12===pcOf(semi));return s?s[1]:SCALES.chrom.n[pcOf(semi)][1]};
+const isTrials=()=>cfg.style==='trials';
+const inKey=()=>cfg.input==='Sing'?'sing':'tap';
+const bestKey=()=>isTrials()?`bestT:${cfg.scale}:${inKey()}`:`best:${cfg.scale}:${inKey()}`;
 
 /* ---------- navigation ---------- */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='home')renderHome()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
-  if(g==='quick'){cfg.input='Ladder';cfg.scale='major';cfg.key=0;start()}
+  if(g==='quick'){cfg.input='Ladder';cfg.scale='major';cfg.key=0;cfg.style='trials';start()}
   else if(g==='singsetup'){cfg.input='Sing';renderSetup();show('setup')}
   else if(g==='setup'){renderSetup();show('setup')} else show(g)});
 
 /* ---------- home ---------- */
 function renderHome(){
   const hist=store.get('hist',[]);
-  const days=[...new Set(hist.map(h=>h.d))].sort().reverse();
+  const days=[...new Set(hist.map(h=>h.d))];
   let st=0;const d=new Date();for(let i=0;i<400;i++){const k=ymd(d);if(days.includes(k))st++;else if(i>0)break;d.setDate(d.getDate()-1)}
   $('streak').textContent=st+'-day streak';
-  const bests=Object.keys(SCALES).map(k=>[SCALES[k].label,Math.max(store.get(`best:${k}:tap`,0),store.get(`best:${k}:sing`,0))]).filter(x=>x[1]>0);
-  $('stats').innerHTML=[['Games played',hist.length],['Longest chain',hist.reduce((m,h)=>Math.max(m,h.s),0)],...bests.slice(0,3).map(b=>['Best · '+b[0],b[1]])].map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
-  $('recent').innerHTML=hist.length?hist.slice(-6).reverse().map(h=>`<div class="row sp" style="padding:4px 0;border-bottom:1px solid #2F2A58"><span>${h.d} · ${esc(h.sc)} · ${esc(h.in)}</span><b style="color:var(--ink)">${h.s} notes</b></div>`).join(''):'No games yet. Your scores are saved on this device.';
+  const tr=hist.filter(h=>h.mode==='trials'),sd=hist.filter(h=>h.mode!=='trials');
+  const cards=[['Sessions played',hist.length]];
+  if(tr.length)cards.push(['Best note accuracy',Math.max(...tr.map(h=>h.pct))+'%'],['Average accuracy',Math.round(tr.reduce((a,h)=>a+h.pct,0)/tr.length)+'%']);
+  if(sd.length)cards.push(['Longest chain',Math.max(...sd.map(h=>h.s))+' notes']);
+  $('stats').innerHTML=cards.map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
+  $('recent').innerHTML=hist.length?hist.slice(-6).reverse().map(h=>`<div class="row sp" style="padding:4px 0;border-bottom:1px solid #2F2A58"><span>${esc(h.d)} · ${esc(h.sc)} · ${esc(h.in)}</span><b style="color:var(--ink);white-space:nowrap">${esc(h.txt||h.s+' notes')}</b></div>`).join(''):'No sessions yet. Your scores are saved on this device.';
 }
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- setup ---------- */
-function chips(el,opts,key){$(el).innerHTML=opts.map(([v,l])=>`<button class="chip" aria-pressed="${cfg[key]===v}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}
+function chips(el,opts,key){$(el).innerHTML=opts.map(([v,l])=>`<button class="chip" aria-pressed="${String(cfg[key])===v}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}
 function renderSetup(){
   chips('cInput',[['Ladder','Ladder'],['Piano','Piano'],['Sing','Sing (microphone)']],'input');
   chips('cScale',Object.keys(SCALES).map(k=>[k,SCALES[k].label]),'scale');
-  chips('cStyle',[['sudden','Sudden death'],['lives','Practice: 3 lives']],'style');
+  chips('cStyle',[['trials','10 trials, keep going after mistakes'],['sudden','Sudden death']],'style');
+  chips('cLen',[['grow','Growing: 1 to 10'],['3','3 notes'],['4','4 notes'],['5','5 notes'],['6','6 notes']],'len');
+  $('lenWrap').hidden=!isTrials();
   $('oKey').innerHTML=KEYS.map((k,i)=>`<option value="${i}" ${i===cfg.key?'selected':''}>${k}</option>`).join('');
-  $('oOct').value=String(cfg.oct);$('oTempo').value=String(cfg.tempo);$('oTimer').value=String(cfg.timer);$('oCad').checked=cfg.cad;$('oDrone').checked=cfg.drone;
+  $('oOct').value=String(cfg.oct);$('oNote').value=String(cfg.noteLen);$('oTimer').value=String(cfg.timer);$('oStaff').value=cfg.staff;$('oCad').checked=cfg.cad;$('oDrone').checked=cfg.drone;
 }
 document.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;cfg[c.dataset.k]=c.dataset.v;renderSetup()});
-$('startBtn').onclick=()=>{cfg.key=+$('oKey').value;cfg.oct=+$('oOct').value;cfg.tempo=+$('oTempo').value;cfg.timer=+$('oTimer').value;cfg.cad=$('oCad').checked;cfg.drone=$('oDrone').checked;start()};
+$('startBtn').onclick=()=>{cfg.key=+$('oKey').value;cfg.oct=+$('oOct').value;cfg.noteLen=+$('oNote').value;cfg.timer=+$('oTimer').value;cfg.staff=$('oStaff').value;cfg.cad=$('oCad').checked;cfg.drone=$('oDrone').checked;start()};
 
 /* ---------- game ---------- */
 function start(){
   store.set('cfg',cfg);audio();
-  Object.assign(S,{seq:[],idx:0,round:0,phase:'intro',lives:cfg.style==='lives'?3:1,miss:null,gen:S.gen+1,lastPrev:null});
-  show('game');renderSeg();renderPad();renderLives();
+  Object.assign(S,{seq:[],chain:[],ans:[],trials:[],idx:0,round:0,trial:0,phase:'intro',miss:null,gen:S.gen+1,playing:-1,reveal:false});
+  show('game');renderSeg();renderPad();renderTally();
   $('gSub').textContent=`${SCALES[cfg.scale].label} · ${scale()[0][1]} = ${KEYS[cfg.key]}`;
-  $('best').textContent='Best '+store.get(bestKey(),0);
+  $('best').textContent=isTrials()?'':'Best '+store.get(bestKey(),0);
+  $('staffbox').hidden=cfg.staff==='off';$('staff').innerHTML='';$('stitle').textContent='';
   startDrone();
   if(cfg.input==='Sing')startMic();
   intro();
@@ -276,80 +299,145 @@ async function intro(){
   try{
     const home=scale()[0][1];
     setBig(`Listen: this is ${home}`);$('dots').innerHTML='';$('round').textContent='Getting your ear ready';
-    const beat=60/cfg.tempo;
-    if(cfg.cad){const ch=cfg.scale==='minorLa'||cfg.scale==='minorDo'?[0,3,7,12]:[0,4,7,12];ch.forEach((s,i)=>tone(s,i*beat*.8,beat*.7,.25));await wait(ch.length*beat*800+400)}
-    tone(0,0,1.2);light(0);await wait(1500);
-    nextRound();
+    if(cfg.cad){const ch=cfg.scale==='minorLa'||cfg.scale==='minorDo'?[0,3,7,12]:[0,4,7,12];ch.forEach((s,i)=>tone(s,i*.5,.45,.25));await wait(ch.length*500+400)}
+    tone(0,0,Math.max(1.5,cfg.noteLen));light(0);await wait(Math.max(1.5,cfg.noteLen)*1000+500);
+    nextTrial();
   }catch(e){}
 }
-function randNote(){const n=scale();let s;do{s=n[Math.floor(Math.random()*n.length)][0]}while(S.seq.length&&s===S.seq[S.seq.length-1]&&Math.random()<.6);return s}
-async function nextRound(){S.seq.push(randNote());S.round=S.seq.length;await playSeq()}
-async function playSeq(rate=1){
+function randNote(prev){const n=scale();let s;do{s=n[Math.floor(Math.random()*n.length)][0]}while(prev!==undefined&&pcOf(s)===pcOf(prev)&&Math.random()<.6);return s}
+function makePattern(){
+  if(!isTrials()||cfg.len==='grow'){S.chain.push(randNote(S.chain[S.chain.length-1]));return S.chain.slice()}
+  const p=[];for(let i=0;i<+cfg.len;i++)p.push(randNote(p[i-1]));return p;
+}
+async function nextTrial(){S.trial++;S.seq=makePattern();S.round=S.seq.length;await playSeq()}
+async function playSeq(){
   try{
-    S.phase='listen';S.idx=0;stopTimer();$('timer').style.width='0';
-    $('round').textContent=`Round ${S.round} · ${S.round} note${S.round>1?'s':''}`;
-    setBig('Listen…');renderDots();
-    const beat=60/cfg.tempo*rate;
-    await wait(500);
-    for(const s of S.seq){tone(s,0,beat*.85);light(s);await wait(beat*1000)}
-    await wait(250);
-    S.phase='turn';setBig('Your turn!','var(--teal)');startTimer();
+    S.phase='listen';S.idx=0;S.ans=[];S.reveal=false;stopTimer();$('timer').style.width='0';
+    const n=S.seq.length;
+    $('round').textContent=isTrials()?`Trial ${S.trial} of ${TRIALS} · ${n} note${n>1?'s':''}`:`Round ${n} · ${n} note${n>1?'s':''}`;
+    setBig('Listen…');S.playing=-1;renderDots();drawStaff();
+    const len=cfg.noteLen;
+    await wait(600);
+    for(let i=0;i<n;i++){S.playing=i;drawStaff();tone(S.seq[i],0,len);light(S.seq[i]);await wait((len+.3)*1000)}
+    S.playing=-1;await wait(200);
+    S.phase='turn';setBig('Your turn!','var(--teal)');drawStaff();startTimer();
   }catch(e){}
 }
 function startTimer(){stopTimer();if(!cfg.timer){$('timer').style.width='0';return}
   S.timerEnd=performance.now()+cfg.timer*1000;
-  const tick=()=>{const left=S.timerEnd-performance.now();$('timer').style.width=Math.max(0,left/(cfg.timer*10))+'%';if(left<=0){fail(null);return}S.raf=requestAnimationFrame(tick)};tick()}
+  const tick=()=>{const left=S.timerEnd-performance.now();$('timer').style.width=Math.max(0,left/(cfg.timer*10))+'%';if(left<=0){answer(null);return}S.raf=requestAnimationFrame(tick)};tick()}
 function stopTimer(){cancelAnimationFrame(S.raf)}
 function answer(semi){
   if(S.phase!=='turn')return;
-  const want=S.seq[S.idx],ok=((semi%12)+12)%12===want%12;
-  const prev=S.idx?S.seq[S.idx-1]:null;
-  if(prev!==null)trackMove(prev,want,ok);
-  if(!ok){fail(semi);return}
-  S.idx++;renderDots();
-  if(S.idx===S.seq.length){S.phase='ok';stopTimer();setBig(`✓ ${S.seq.length} note${S.seq.length>1?'s':''}!`,'var(--teal)');wait(900).then(nextRound).catch(()=>{})}
-  else startTimer();
+  const want=S.seq[S.idx],ok=semi!==null&&pcOf(semi)===pcOf(want);
+  if(S.idx>0)trackMove(S.seq[S.idx-1],want,ok);
+  S.ans.push({semi,ok});
+  if(!isTrials()&&!ok){stopTimer();S.miss={i:S.idx,want,got:semi};S.phase='miss';S.reveal=true;drawStaff();setBig('Oops!','var(--coral)');wait(1800).then(finish).catch(()=>{});return}
+  S.idx++;renderDots();drawStaff();
+  if(S.idx===S.seq.length)endTrial();else startTimer();
 }
-function fail(semi){
-  stopTimer();S.phase='miss';
-  const want=S.seq[S.idx];
-  S.miss={i:S.idx,want,got:semi};
-  if(S.lives>1){S.lives--;renderLives();setBig(semi===null?'Time is up':`That was ${nameOf(semi)}, not ${nameOf(want)}`,'var(--coral)');wait(1300).then(()=>playSeq()).catch(()=>{});return}
-  S.lives=0;renderLives();setBig('Oops!','var(--coral)');
-  wait(1000).then(finish).catch(()=>{});
+function endTrial(){
+  stopTimer();S.phase='ok';S.reveal=true;drawStaff();
+  const n=S.seq.length;
+  if(!isTrials()){setBig(`✓ ${n} note${n>1?'s':''}!`,'var(--teal)');wait(1200).then(nextTrial).catch(()=>{});return}
+  const right=S.ans.filter(a=>a.ok).length;
+  S.trials.push({seq:S.seq.slice(),ans:S.ans.slice()});renderTally();
+  setBig(right===n?(n>1?`✓ All ${n} right!`:'✓ Right!'):`${right} of ${n} right`,right===n?'var(--teal)':'var(--coral)');
+  wait(2600).then(()=>S.trial<TRIALS?nextTrial():finish()).catch(()=>{});
 }
 function finish(){
-  stopMic();stopDrone();
-  const score=S.seq.length-1,bk=bestKey(),prevBest=store.get(bk,0);
-  if(score>prevBest)store.set(bk,score);
-  const hist=store.get('hist',[]);hist.push({d:ymd(new Date()),s:score,sc:SCALES[cfg.scale].label,in:cfg.input});store.set('hist',hist.slice(-200));
+  stopMic();stopDrone();stopTimer();S.phase='done';
+  const hist=store.get('hist',[]),bk=bestKey(),prevBest=store.get(bk,0);
   $('rMode').textContent=`${SCALES[cfg.scale].label} · ${KEYS[cfg.key]} · ${cfg.input}`;
-  $('rScore').textContent=score;
-  $('rBest').textContent=score>prevBest&&score>0?`New personal best! (was ${prevBest})`:`Personal best ${Math.max(prevBest,score)}`;
-  const m=S.miss;
-  $('rPat').innerHTML=S.seq.map((s,i)=>{const n=nameOf(s);
-    if(m&&i===m.i)return `<span class="pill miss">${n} ← ${m.got===null?'time ran out':'you answered '+nameOf(m.got)}</span>`;
-    return `<span class="pill" style="background:${COL[n]||'#ccc'}">${n}</span>`}).join('');
-  renderWeak();S.phase='done';show('results');
+  if(isTrials()){
+    const tr=S.trials,full=tr.filter(t=>t.ans.every(a=>a.ok)).length,nt=tr.reduce((a,t)=>a+t.seq.length,0),nr=tr.reduce((a,t)=>a+t.ans.filter(x=>x.ok).length,0),pct=nt?Math.round(nr/nt*100):0;
+    if(pct>prevBest)store.set(bk,pct);
+    hist.push({d:ymd(new Date()),mode:'trials',pct,s:full,txt:`${full}/${tr.length} trials · ${pct}%`,sc:SCALES[cfg.scale].label,in:cfg.input});
+    $('rScore').textContent=`${full}/${tr.length}`;$('rTitle').textContent='trials fully right';
+    $('rBest').textContent=pct>prevBest&&prevBest>0?`New best note accuracy! (was ${prevBest}%)`:`Best note accuracy ${Math.max(prevBest,pct)}%`;
+    const first=tr.map(t=>t.ans[0]&&t.ans[0].ok),last=tr.map(t=>t.ans[t.ans.length-1]&&t.ans[t.ans.length-1].ok);
+    const timeouts=tr.reduce((a,t)=>a+t.ans.filter(x=>x.semi===null).length,0);
+    $('rStats').innerHTML=[['Notes right',`${nr} of ${nt}`],['Note accuracy',pct+'%'],['First notes right',`${first.filter(Boolean).length} of ${tr.length}`],['Last notes right',`${last.filter(Boolean).length} of ${tr.length}`],['Ran out of time',timeouts+(timeouts===1?' note':' notes')]].map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
+    $('rListTitle').textContent='Trial by trial';
+    $('rList').innerHTML=tr.map((t,i)=>{const r=t.ans.filter(a=>a.ok).length;return `<div class="trow"><div class="tnum">#${i+1}<small>${r}/${t.seq.length} right</small></div><div class="staffbox">${staffSVG(t.seq,t.ans,true,-1,'show')}</div><button class="icon" data-play="${i}" aria-label="Play trial ${i+1}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`}).join('');
+  }else{
+    const score=S.seq.length-1;if(score>prevBest)store.set(bk,score);
+    hist.push({d:ymd(new Date()),mode:'sudden',s:score,txt:`${score} notes in a row`,sc:SCALES[cfg.scale].label,in:cfg.input});
+    $('rScore').textContent=score;$('rTitle').textContent='notes in a row';
+    $('rBest').textContent=score>prevBest&&score>0?`New personal best! (was ${prevBest})`:`Personal best ${Math.max(prevBest,score)}`;
+    $('rStats').innerHTML='';$('rListTitle').textContent='The pattern';
+    $('rList').innerHTML=`<div class="trow"><div class="tnum">${S.seq.length}<small>notes</small></div><div class="staffbox">${staffSVG(S.seq,S.ans,true,-1,'show')}</div><button class="icon" data-play="sd" aria-label="Play the pattern"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`;
+  }
+  store.set('hist',hist.slice(-200));
+  renderWeak();show('results');
 }
-$('rHear').onclick=()=>{audio();const b=60/cfg.tempo;S.seq.forEach((s,i)=>tone(s,i*b,b*.85))};
-$('rSlow').onclick=()=>{audio();const b=60/cfg.tempo*1.8;S.seq.forEach((s,i)=>tone(s,i*b,b*.85))};
+$('rList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;audio();const seq=b.dataset.play==='sd'?S.seq:S.trials[+b.dataset.play].seq;seq.forEach((s,i)=>tone(s,i*1.1,1))});
 $('again').onclick=start;
-$('replay').onclick=()=>{if(S.phase==='turn'||S.phase==='miss')playSeq()};
+$('replay').onclick=()=>{if(S.phase==='turn')playSeq()};
 $('quit').onclick=()=>{S.gen++;S.phase='idle';stopTimer();stopMic();stopDrone();show('home')};
 
 function trackMove(a,b,ok){const k=nameOf(a)+' → '+nameOf(b),mv=store.get('moves',{});const r=mv[k]||[0,0];r[0]++;if(ok)r[1]++;mv[k]=r;store.set('moves',mv)}
 function renderWeak(){
-  const mv=store.get('moves',{});const rows=Object.entries(mv).filter(([,r])=>r[0]>=2).map(([k,r])=>[k,Math.round(r[1]/r[0]*100),r[0]]).sort((a,b)=>a[1]-b[1]).slice(0,4);
-  $('rWeak').innerHTML=rows.length?rows.map(([k,p,n])=>`<div class="wrow"><span>${k}</span><div class="bar"><i style="width:${p}%;background:${p<60?'var(--coral)':p<85?'#FFD166':'var(--teal)'}"></i></div><span style="text-align:right">${p}%</span></div>`).join('')+'<div class="small">Based on every game on this device</div>':'<div class="small">Play a few more rounds and your weakest note-to-note moves will show here.</div>';
+  const mv=store.get('moves',{});const rows=Object.entries(mv).filter(([,r])=>r[0]>=2).map(([k,r])=>[k,Math.round(r[1]/r[0]*100)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+  $('rWeak').innerHTML=rows.length?rows.map(([k,p])=>`<div class="wrow"><span>${esc(k)}</span><div class="bar"><i style="width:${p}%;background:${p<60?'var(--coral)':p<85?'#FFD166':'var(--teal)'}"></i></div><span style="text-align:right">${p}%</span></div>`).join('')+'<div class="small">Based on every session on this device</div>':'<div class="small">Play a few more trials and your weakest note-to-note moves will show here.</div>';
+}
+
+/* ---------- music staff ---------- */
+const FLATKEYS=[1,3,5,6,8,10];
+const SHARPN=[['C',''],['C','♯'],['D',''],['D','♯'],['E',''],['F',''],['F','♯'],['G',''],['G','♯'],['A',''],['A','♯'],['B','']];
+const FLATN=[['C',''],['D','♭'],['D',''],['E','♭'],['E',''],['F',''],['G','♭'],['G',''],['A','♭'],['A',''],['B','♭'],['B','']];
+function spell(semi){
+  const rel=cfg.scale==='minorLa'||cfg.scale==='minorDo'?(cfg.key+3)%12:cfg.key;
+  const m=tonicMidi()+semi+(cfg.oct<0?12:0),pc=pcOf(m),oct=Math.floor(m/12)-1;
+  const [L,acc]=(FLATKEYS.includes(rel)?FLATN:SHARPN)[pc];
+  return {pos:oct*7+'CDEFGAB'.indexOf(L)-30,acc};
+}
+function staffSVG(seq,ans,reveal,playing,mode){
+  const n=seq.length,step=40,x0=62,W=x0+n*step+8,H=136,Y=p=>80-p*5;
+  const C={ink:'#15122B',play:'#D9542F',ok:'#0F8A72',bad:'#D6333A',mut:'#8A85A8'};
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${Math.min(W*1.5,W+300)}" role="img" aria-label="${n} note pattern on a treble staff">`;
+  for(let k=0;k<5;k++)s+=`<line x1="2" x2="${W-2}" y1="${Y(k*2)}" y2="${Y(k*2)}" stroke="#6B6690" stroke-width="1"/>`;
+  s+=`<text x="4" y="${Y(0)+9}" font-family="'Noto Music','Apple Symbols','Segoe UI Symbol',serif" font-size="64" fill="${C.ink}">𝄞</text>`;
+  if(cfg.oct<0)s+=`<text x="31" y="${Y(0)+40}" font-size="11" font-family="Inter,sans-serif" fill="${C.ink}">8</text>`;
+  for(let i=0;i<n;i++){
+    const x=x0+i*step+step/2,a=ans[i];
+    const live=seq===S.seq&&S.phase==='listen'&&!reveal;
+    const visible=mode==='show'?(!live||(playing>=0&&i<=playing)):reveal;
+    let col=C.ink,label=nameOf(seq[i])+(seq[i]===12?'′':''),under='',semi=seq[i];
+    if(i===0&&n>1)s+=`<text x="${x}" y="11" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" fill="${C.mut}">start</text>`;
+    if(i===n-1&&n>1)s+=`<text x="${x}" y="11" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" fill="${C.mut}">end</text>`;
+    if(visible){if(a){col=a.ok?C.ok:C.bad;if(!a.ok)under=a.semi===null?'no answer':'you: '+nameOf(a.semi)}if(i===playing)col=C.play}
+    else if(a&&a.semi!==null){col=C.mut;semi=a.semi;label=nameOf(a.semi)}
+    else{s+=`<text x="${x}" y="${Y(4)+7}" text-anchor="middle" font-size="20" font-weight="700" font-family="Inter,sans-serif" fill="#B9B5CF">?</text><text x="${x}" y="112" text-anchor="middle" font-size="12" font-family="Inter,sans-serif" fill="#B9B5CF">?</text>`;continue}
+    const {pos,acc}=spell(semi),y=Y(pos);
+    for(let p=-2;p>=pos;p-=2)s+=`<line x1="${x-10}" x2="${x+10}" y1="${Y(p)}" y2="${Y(p)}" stroke="#6B6690"/>`;
+    for(let p=10;p<=pos;p+=2)s+=`<line x1="${x-10}" x2="${x+10}" y1="${Y(p)}" y2="${Y(p)}" stroke="#6B6690"/>`;
+    if(acc)s+=`<text x="${x-15}" y="${y+5}" text-anchor="middle" font-size="15" fill="${col}">${acc}</text>`;
+    s+=`<ellipse cx="${x}" cy="${y}" rx="6.4" ry="4.6" transform="rotate(-20 ${x} ${y})" fill="${col}"/>`;
+    s+=pos<4?`<line x1="${x+5.8}" x2="${x+5.8}" y1="${y-1}" y2="${y-31}" stroke="${col}" stroke-width="1.4"/>`:`<line x1="${x-5.8}" x2="${x-5.8}" y1="${y+1}" y2="${y+31}" stroke="${col}" stroke-width="1.4"/>`;
+    s+=`<text x="${x}" y="112" text-anchor="middle" font-size="12" font-weight="700" font-family="Inter,sans-serif" fill="${col}">${esc(label)}</text>`;
+    if(under)s+=`<text x="${x}" y="127" text-anchor="middle" font-size="9.5" font-family="Inter,sans-serif" fill="${C.bad}">${esc(under)}</text>`;
+  }
+  return s+'</svg>';
+}
+function drawStaff(){
+  if(cfg.staff==='off')return;
+  const n=S.seq.length;
+  $('stitle').textContent=`${n} note${n>1?'s':''}`+(n>1?' · first and last marked':'');
+  $('staff').innerHTML=staffSVG(S.seq,S.ans,S.reveal,S.playing,cfg.staff);
 }
 
 /* ---------- rendering ---------- */
 function setBig(t,c){const b=$('big');b.textContent=t;b.style.color=c||'var(--ink)';b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash')}
-function renderDots(){$('dots').innerHTML=S.seq.map((s,i)=>{const n=nameOf(s);return i<S.idx?`<span class="dot" style="background:${COL[n]};border-color:${COL[n]}">${n}</span>`:'<span class="dot"></span>'}).join('')}
-function renderLives(){$('lives').innerHTML=cfg.style==='lives'?Array.from({length:3},(_,i)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="${i<S.lives?'currentColor':'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>`).join('')+`<span class="small" style="margin-left:4px">${S.lives} lives</span>`:'<span class="small">Sudden death</span>'}
+function renderDots(){$('dots').innerHTML=S.seq.map((s,i)=>{const a=S.ans[i];if(!a)return '<span class="dot"></span>';const n=nameOf(s);return a.ok?`<span class="dot" style="background:${COL[n]};border-color:${COL[n]}">${n}</span>`:'<span class="dot" style="border-color:var(--coral);color:var(--coral)">✕</span>'}).join('')}
+function renderTally(){
+  if(!isTrials()){$('tally').textContent='Sudden death';return}
+  const done=S.trials.length,full=S.trials.filter(t=>t.ans.every(a=>a.ok)).length,nt=S.trials.reduce((a,t)=>a+t.seq.length,0),nr=S.trials.reduce((a,t)=>a+t.ans.filter(x=>x.ok).length,0);
+  $('tally').textContent=done?`${full} of ${done} trials right · ${Math.round(nr/nt*100)}% of notes`:`${TRIALS} trials · mistakes don't stop you`;
+}
+
 function renderSeg(){$('seg').innerHTML=['Ladder','Piano','Sing'].map(m=>`<button aria-pressed="${cfg.input===m}" data-in="${m}">${m}</button>`).join('')}
-$('seg').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;cfg.input=b.dataset.in;store.set('cfg',cfg);renderSeg();renderPad();if(cfg.input==='Sing')startMic();else stopMic();$('best').textContent='Best '+store.get(bestKey(),0)});
+$('seg').addEventListener('click',e=>{const b=e.target.closest('[data-in]');if(!b)return;cfg.input=b.dataset.in;store.set('cfg',cfg);renderSeg();renderPad();if(cfg.input==='Sing')startMic();else stopMic();$('best').textContent=isTrials()?'':'Best '+store.get(bestKey(),0)});
 function renderPad(){
   const p=$('pad'),n=scale();
   $('help').innerHTML=cfg.input==='Sing'?'Sing each note on its syllable or any vowel. Leave a tiny gap between two notes that are the same. Any octave counts.':'Tap the notes, or type <kbd>D</kbd> <kbd>R</kbd> <kbd>M</kbd> <kbd>F</kbd> <kbd>S</kbd> <kbd>L</kbd> <kbd>T</kbd> or <kbd>1</kbd>–<kbd>8</kbd>. Any octave counts.';
@@ -444,7 +532,7 @@ function detect(buf,sr){
 }
 
 renderHome();
-window.SBDebug={S,cfg,answer,nameOf};
+window.SBDebug={S,cfg,answer,nameOf,spell};
 }
 </script>
 </body>
