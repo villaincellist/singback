@@ -137,7 +137,16 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
     <button class="mode" data-go="setup"><span class="ic" style="background:var(--teal)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 18h4V10H4zM10 18h4V6h-4zM16 18h4V2h-4z"/></svg></span><b>Echo Chain</b><span class="small">Tap the ladder or piano, or type the letters</span></button>
     <button class="mode" data-go="singsetup"><span class="ic" style="background:var(--coral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Sing it</b><span class="small">Echo Chain answered with your voice through the microphone</span></button>
     <button class="mode" data-go="ivsetup"><span class="ic" style="background:#FFD166"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 16l6-8 4 5 6-9"/></svg></span><b>Intervals</b><span class="small">Hear, read or sing intervals from unison to 10ths, melodic or harmonic</span></button>
-    <button class="mode" disabled><span class="ic" style="background:#9B8CFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M3 7h18M3 11h18M3 15h18M9 19V9l8-2v10"/></svg></span><b>Sight-sing</b><span class="tag">Coming next</span></button>
+    <button class="mode" data-go="chsetup"><span class="ic" style="background:#4C8DFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><circle cx="8" cy="17" r="3"/><circle cx="8" cy="11" r="3"/><circle cx="8" cy="5" r="3"/><path d="M11 5v12"/></svg></span><b>Chords</b><span class="small">Hear, read or sing major, minor, diminished, augmented and 7th chords</span></button>
+    <button class="mode" data-go="sssetup"><span class="ic" style="background:#9B8CFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M3 7h18M3 11h18M3 15h18M9 19V9l8-2v10"/></svg></span><b>Sight-sing</b><span class="small">Short melodies to read and sing at sight, 4 levels, checked by the microphone</span></button>
+    <button class="mode" data-go="score"><span class="ic" style="background:#5BC46B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><b>Open a score</b><span class="small">Paste a link or open a file: melody, chords and sheet music. Or sing a tune to write it down</span></button>
+  </div>
+  <h3 style="font-size:18px;margin-top:24px">Tools</h3>
+  <div class="modes">
+    <button class="mode" data-go="songs"><span class="ic" style="background:#FFD166"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><b>Interval songs</b><span class="small">A familiar tune for every interval, up and down. Add your own</span></button>
+    <button class="mode" data-go="classjoin"><span class="ic" style="background:var(--coral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M4 19v-1a5 5 0 0 1 10 0v1M9 9a3 3 0 1 0 0-.01M16 11a3 3 0 1 0 0-.01M17 19h4v-1a4 4 0 0 0-5-3.9"/></svg></span><b>Join a class</b><span class="small" id="joinSub">Type the code from your teacher</span></button>
+    <button class="mode" data-go="teacher"><span class="ic" style="background:var(--teal)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg></span><b>Teacher</b><span class="small">Make class codes, collect your students' results</span></button>
+    <button class="mode" data-go="progress"><span class="ic" style="background:#F06A6E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15122B" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></span><b>Progress and export</b><span class="small">All your sessions. Save as PDF or download a spreadsheet (CSV)</span></button>
   </div>
   <h3 style="font-size:18px;margin-top:24px">Your progress</h3>
   <div class="stats" id="stats"></div>
@@ -203,8 +212,9 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
       <label class="opt"><span>Time to answer</span><select id="ivTimer"><option value="0">No timer</option><option value="8">8 s</option><option value="12">12 s</option><option value="16">16 s</option></select></label>
       <label class="opt"><span>Practise my weak intervals more often</span><input type="checkbox" id="ivFocus"></label>
       <label class="opt"><span>Hear mode: show the first note on the staff</span><input type="checkbox" id="ivPeek"></label>
+      <label class="opt"><span>Show a familiar song for each interval</span><input type="checkbox" id="ivSongs" checked></label>
     </div>
-    <button class="pri" id="ivStartBtn">Start 10 intervals</button>
+    <button class="pri" id="ivStartBtn">Start</button>
   </div>
 </section>
 
@@ -240,12 +250,14 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
     <div class="stats" id="rStats"></div>
     <div class="card" style="display:grid;gap:12px"><b id="rListTitle">Trial by trial</b><div id="rList" style="display:grid;gap:14px"></div></div>
     <div class="card" style="display:grid;gap:10px"><b id="rWeakTitle">Note-to-note moves you miss most</b><div id="rWeak" style="display:grid;gap:8px"></div></div>
+    <div id="rExtra" style="display:grid;gap:12px"></div>
     <div class="row"><button class="btn" style="flex:1;min-height:52px" data-go="home">Home</button><button class="btn" style="flex:1;min-height:52px" id="rSet">Settings</button><button class="pri" style="flex:2" id="again">Play again</button></div>
   </div>
 </section>
 </div>
 
 <script>
+window.SB={routes:{},mods:{},hideHooks:[],finished(){},leave:null};
 {
 const COL={Do:'#E5484D',Di:'#F06A6E',Ra:'#F06A6E',Re:'#FF8A65',Ri:'#FFB08F',Me:'#FFC94D',Mi:'#FFD166',Fa:'#5BC46B',Fi:'#86D98F',Se:'#86D98F',Sol:'#3DD6C4',Si:'#8BE7DC',Le:'#4C8DFF',La:'#4C8DFF',Li:'#8FB6FF',Te:'#9B8CFF',Ti:'#9B8CFF'};
 const SCALES={
@@ -271,7 +283,7 @@ function audio(){if(!ac){session(mic?'play-and-record':'playback');ac=new (windo
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
   if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
 document.addEventListener('pointerdown',()=>{audio()},{once:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMic();if(IV.on){IV.gen++;IV.on=false;cancelAnimationFrame(IV.raf);show('home')}if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){SB.hideHooks.forEach(f=>{try{f()}catch(e){}});stopMic();if(IV.on){IV.gen++;IV.on=false;cancelAnimationFrame(IV.raf);show('home')}if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
 const tonicMidi=()=>60+cfg.key-(cfg.key>6?12:0)+cfg.oct;
 /* ---------- instruments ---------- */
@@ -316,7 +328,7 @@ function startDrone(){stopDrone();if(!cfg.drone)return;const a=audio(),o=a.creat
 function stopDrone(){if(drone){try{drone.g.gain.linearRampToValueAtTime(0,ac.currentTime+.2);drone.o.stop(ac.currentTime+.25)}catch(e){}drone=null}}
 
 /* ---------- state ---------- */
-const TRIALS=10;
+let TRIALS=10;
 const S={seq:[],chain:[],ans:[],trials:[],idx:0,round:0,trial:0,phase:'idle',miss:null,timerEnd:0,raf:0,gen:0,playing:-1,reveal:false};
 const scale=()=>SCALES[cfg.scale].n;
 const pcOf=s=>((s%12)+12)%12;
@@ -326,11 +338,11 @@ const inKey=()=>cfg.input==='Sing'?'sing':'tap';
 const bestKey=()=>isTrials()?`bestT:${cfg.scale}:${inKey()}`:`best:${cfg.scale}:${inKey()}`;
 
 /* ---------- navigation ---------- */
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='home')renderHome()}
+function show(id){if(SB.leave)SB.leave(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='home')renderHome()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   if(g==='quick'){cfg.input='Ladder';cfg.scale='major';cfg.key=0;cfg.style='trials';start()}
   else if(g==='singsetup'){cfg.input='Sing';renderSetup();show('setup')}
-  else if(g==='setup'){renderSetup();show('setup')} else if(g==='ivsetup'){renderIvSetup();show('ivsetup')} else show(g)});
+  else if(g==='setup'){renderSetup();show('setup')} else if(g==='ivsetup'){renderIvSetup();show('ivsetup')} else if(SB.routes[g])SB.routes[g]();else show(g)});
 
 /* ---------- home ---------- */
 function renderHome(){
@@ -342,6 +354,9 @@ function renderHome(){
   const cards=[['Sessions played',hist.length]];
   if(tr.length)cards.push(['Best note accuracy',Math.max(...tr.map(h=>h.pct))+'%'],['Average accuracy',Math.round(tr.reduce((a,h)=>a+h.pct,0)/tr.length)+'%']);
   if(ivh.length)cards.push(['Best interval score',Math.max(...ivh.map(h=>h.pct))+'%']);
+  const chh=hist.filter(h=>h.mode==='chords'),ssh=hist.filter(h=>h.mode==='sight');
+  if(chh.length)cards.push(['Best chord score',Math.max(...chh.map(h=>h.pct))+'%']);
+  if(ssh.length)cards.push(['Best sight-singing',Math.max(...ssh.map(h=>h.pct))+'%']);
   if(sd.length)cards.push(['Longest chain',Math.max(...sd.map(h=>h.s))+' notes']);
   $('stats').innerHTML=cards.map(([l,v])=>`<div class="card stat"><span class="small">${l}</span><b>${v}</b></div>`).join('');
   $('recent').innerHTML=hist.length?hist.slice(-6).reverse().map(h=>`<div class="row sp" style="padding:4px 0;border-bottom:1px solid #2F2A58"><span>${esc(h.d)} · ${esc(h.sc)} · ${esc(h.in)}</span><b style="color:var(--ink);white-space:nowrap">${esc(h.txt||h.s+' notes')}</b></div>`).join(''):'No sessions yet. Your scores are saved on this device.';
@@ -451,11 +466,14 @@ function finish(){
     $('rList').innerHTML=`<div class="trow"><div class="tnum">${S.seq.length}<small>notes</small></div><div class="staffbox">${staffSVG(S.seq,S.ans,true,-1,'show')}</div><button class="icon" data-play="sd" aria-label="Play the pattern"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></button></div>`;
   }
   store.set('hist',hist.slice(-200));
-  $('rWeakTitle').textContent='Note-to-note moves you miss most';renderWeak();show('results');
+  $('rWeakTitle').textContent='Note-to-note moves you miss most';renderWeak();
+  {const h=hist[hist.length-1];SB.finished({mode:isTrials()?'echo':'echo-sudden',title:h.mode==='sudden'?'Echo Chain (sudden death)':'Echo Chain',detail:`${SCALES[cfg.scale].label} · ${KEYS[cfg.key]} · ${cfg.input}`,score:isTrials()?S.trials.reduce((a,t)=>a+t.ans.filter(x=>x.ok).length,0):h.s,total:isTrials()?S.trials.reduce((a,t)=>a+t.seq.length,0):h.s,pct:isTrials()?h.pct:null,summary:h.txt,
+    items:isTrials()?S.trials.map((t,i)=>({q:t.seq.map(nameOf).join(' '),a:t.ans.map(a=>a.semi===null?'–':nameOf(a.semi)).join(' '),ok:t.ans.every(a=>a.ok)})):[{q:S.seq.map(nameOf).join(' '),a:h.s+' in a row',ok:true}]})}
+  show('results');
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)return;audio();const seq=b.dataset.play==='sd'?S.seq:S.trials[+b.dataset.play].seq;seq.forEach((s,i)=>tone(s,i*1.1,1))});
-$('again').onclick=()=>lastMode==='iv'?ivStart():start();
-$('rSet').onclick=()=>{if(lastMode==='iv'){renderIvSetup();show('ivsetup')}else{renderSetup();show('setup')}};
+$('again').onclick=()=>SB.mods[lastMode]?SB.mods[lastMode].again():lastMode==='iv'?ivStart():start();
+$('rSet').onclick=()=>{if(SB.mods[lastMode])SB.mods[lastMode].settings();else if(lastMode==='iv'){renderIvSetup();show('ivsetup')}else{renderSetup();show('setup')}};
 $('replay').onclick=()=>{if(S.phase==='turn')playSeq()};
 $('quit').onclick=()=>{S.gen++;S.phase='idle';stopTimer();stopMic();stopDrone();show('home')};
 
@@ -685,7 +703,7 @@ function renderIvSetup(){
   ivChips('ivType',[['up','Melodic ↑'],['down','Melodic ↓'],['harm','Harmonic'],['mix','Mixed']],'type',ivc);
   ivChips('ivPreset',Object.entries(IVPRE).map(([k,v])=>[k,v[0]]).concat([['custom','My own choice']]),'preset',ivc);
   $('ivSel').innerHTML=IVLIST.map(v=>`<button class="chip sm" aria-pressed="${ivc.sel.includes(v.id)}" data-ivsel="${v.id}" title="${ivName(v)}">${v.id}</button>`).join('');
-  $('ivClef').value=ivc.clef;$('ivTimer').value=String(ivc.timer);$('ivFocus').checked=ivc.focus;$('ivPeek').checked=ivc.peek;
+  $('ivClef').value=ivc.clef;$('ivTimer').value=String(ivc.timer);$('ivFocus').checked=ivc.focus;$('ivPeek').checked=ivc.peek;$('ivSongs').checked=ivc.songs!==false;
   $('ivInst').innerHTML=INSTR.map(([v,l])=>`<option value="${v}" ${v===(cfg.inst||'piano')?'selected':''}>${l}</option>`).join('');
 }
 document.addEventListener('click',e=>{
@@ -694,8 +712,8 @@ document.addEventListener('click',e=>{
 });
 $('ivInst').addEventListener('change',()=>{cfg.inst=$('ivInst').value;store.set('cfg',cfg);audio();toneMidi(67,0,1.2)});
 $('ivStartBtn').onclick=()=>{
-  if(ivc.sel.length<2){$('ivStartBtn').textContent='Pick at least 2 intervals';setTimeout(()=>$('ivStartBtn').textContent='Start 10 intervals',1800);return}
-  ivc.clef=$('ivClef').value;ivc.timer=+$('ivTimer').value;ivc.focus=$('ivFocus').checked;ivc.peek=$('ivPeek').checked;cfg.inst=$('ivInst').value;store.set('cfg',cfg);ivStart()};
+  if(ivc.sel.length<2){$('ivStartBtn').textContent='Pick at least 2 intervals';setTimeout(()=>$('ivStartBtn').textContent='Start',1800);return}
+  ivc.clef=$('ivClef').value;ivc.timer=+$('ivTimer').value;ivc.focus=$('ivFocus').checked;ivc.peek=$('ivPeek').checked;ivc.songs=$('ivSongs').checked;cfg.inst=$('ivInst').value;store.set('cfg',cfg);ivStart()};
 
 /* game */
 function ivStart(){
@@ -733,6 +751,7 @@ async function ivNext(){
     }else if(ivc.task==='sing'){
       $('ivStaff').innerHTML=ivStaff(c,true,false,'#15122B','#15122B',clef);
       ivSetBig(`Sing a ${ivName(iv).toLowerCase()} ${type==='down'?'below':'above'}`);
+      {const hint=ivc.songs!==false&&SB.songHint?SB.songHint(iv.id,type):'';if(hint){$('ivFb').innerHTML='🎵 Think of '+hint;$('ivFb').hidden=false}}
       await ivWait(500);toneMidi(c.a.midi,0,1.6);await ivWait(1900);
     }else{
       $('ivStaff').innerHTML=ivStaff(c,ivc.peek,false,'#15122B','#15122B',clef);ivSetBig('Listen…');
@@ -763,7 +782,8 @@ function ivAnswer(ans,sungMidi){
   else if(ans===null)fb='Time ran out.';
   else if(enh)fb=`${ans} sounds the same as ${iv.id}. Written like this, it is a ${ivName(iv).toLowerCase()}.`;
   else fb=ok?`Right: ${ivName(iv).toLowerCase()}, ${iv.semi} semitones.`:`You chose ${ivName(IVB[ans]).toLowerCase()}. It was a ${ivName(iv).toLowerCase()} (${iv.semi} semitones).`;
-  $('ivFb').textContent=fb;$('ivFb').hidden=false;
+  const hint=ivc.songs!==false&&SB.songHint?SB.songHint(iv.id,c.type):'';
+  $('ivFb').innerHTML=esc(fb)+(hint?`<div style="margin-top:6px;color:var(--ink)">🎵 ${hint}</div>`:'');$('ivFb').hidden=false;
   document.querySelectorAll('.ivb').forEach(b=>{if(b.dataset.iv===iv.id)b.classList.add('ok');else if(b.dataset.iv===ans)b.classList.add(ok?'ok':'bad')});
   ivTally();
   const ms=ivc.task==='hear'&&ok?0:ivPlay(c);
@@ -813,13 +833,26 @@ function ivFinish(){
   $('rWeakTitle').textContent='Intervals you find hardest (all sessions)';
   const conf={};R.filter(e=>!e.ok&&e.ans&&ivc.task!=='sing').forEach(e=>{const k=`${e.c.iv.id} heard as ${e.ans}`;conf[k]=(conf[k]||0)+1});
   $('rWeak').innerHTML=rows.map(([k,p,c])=>`<div class="wrow"><span>${k} <span class="small">(${c})</span></span><div class="bar"><i style="width:${p}%;background:${p<60?'var(--coral)':p<85?'#FFD166':'var(--teal)'}"></i></div><span style="text-align:right">${p}%</span></div>`).join('')+(Object.keys(conf).length?`<div class="small">Mix-ups this session: ${Object.entries(conf).map(([k,v])=>esc(k)+(v>1?` ×${v}`:'')).join(', ')}</div>`:'');
+  SB.finished({mode:'intervals',title:'Intervals',detail:`${{hear:'Hear it',read:'Read it',sing:'Sing it'}[ivc.task]} · ${{up:'melodic up',down:'melodic down',harm:'harmonic',mix:'mixed'}[ivc.type]} · ${IVPRE[ivc.preset]?IVPRE[ivc.preset][0]:'own choice'}`,score:r,total:n,pct,summary:`${r}/${n} intervals · ${pct}%`,
+    items:R.map(e=>({q:e.c.iv.id+' '+({up:'↑',down:'↓',harm:'harm.'}[e.c.type]),a:e.ans===null?'–':ivc.task==='sing'?SHARPN[pcOf(e.ans)].join(''):e.ans,ok:e.ok}))});
   show('results');
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-ivplay]');if(b){ivPlay(IV.res[+b.dataset.ivplay].c,true)}});
 
+Object.assign(SB,{$,esc,store,audio,voice,toneMidi,midiHz,INSTR,COL,KEYS,SCALES,cfg,ivc,IVPRE,IVLIST,IVB,ivName,show,ymd,detect,session,pcOf,SHARPN,FLATN,
+  setTrials:n=>{TRIALS=n},getTrials:()=>TRIALS,start,ivStart,renderSetup,renderIvSetup,setLastMode:m=>{lastMode=m},stopAll:()=>{S.gen++;S.phase='idle';stopTimer();stopDrone();IV.gen++;IV.on=false;ivStop();stopMic()},
+  playingUntil:()=>playingUntil});
 renderHome();
 window.__ivStaff=ivStaff;window.SBDebug={S,cfg,answer,nameOf,spell,IV,ivc,ivAnswer,IVB,makeIv,IVLIST};
 }
 </script>
+<script src="js/notation.js"></script>
+<script src="js/pitch.js"></script>
+<script src="js/records.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/chords.js"></script>
+<script src="js/sight.js"></script>
+<script src="js/teacher.js"></script>
+<script src="js/score.js"></script>
 </body>
 </html>
