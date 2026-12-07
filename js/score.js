@@ -347,6 +347,7 @@ async function loadBytes(buf,name,depth){
   if(kind==='mxl')return parseMusicXML(await unzip(buf));
   if(kind==='musicxml')return parseMusicXML(text);
   if(kind==='abc')return parseABC(text);
+  if(kind==='audio'&&$('scKind').value==='song'&&SB.listen){status('Listening to the recording… this can take a few seconds.');const a=await decodeAudio(buf);const S=await SB.listen.analyseBuffer(a.data,a.sr,(name||'Recording').replace(/^.*\//,'').replace(/\.[^.]+$/,''),p=>status(`Listening to the recording… ${Math.round(p*100)}%`));if(a.cut)S.note+=' Only the first 90 seconds were used.';return S}
   if(kind==='audio'){status('Listening to the recording… this can take a few seconds.');const a=await decodeAudio(buf);const fr=await trackAudio(a.data,a.sr,p=>status(`Listening to the recording… ${Math.round(p*100)}%`));const S=notesToScore(framesToNotes(fr),null,null,(name||'Recording').replace(/\.[^.]+$/,''));if(a.cut)S.note='Only the first 90 seconds were used.';return S}
   if(kind==='pdf')throw new Error('This is a PDF: a picture of the music, not music data. Reading PDFs needs music-recognition software. Look for a MusicXML, MIDI or ABC version (many score sites offer one), or open the PDF in MuseScore or Soundslice and export MusicXML.');
   if(kind==='html'){
@@ -362,8 +363,9 @@ async function loadBytes(buf,name,depth){
 async function openLink(raw){
   const v=raw.trim();if(!v)return;
   if(!/^https?:|^www\.|^[\w-]+\.[a-z]{2,}\//i.test(v)){if(/K:/.test(v))return done(parseABC(v));throw new Error('Paste a link starting with https://, or ABC music text (it has lines like “K:G”).')}
+  if(/youtube\.com|youtu\.be/i.test(v)&&SB.listen){status('');SB.listen.openYouTube(v);return}
   const b=BLOCKED.find(([re])=>re.test(v));
-  if(b)throw new Error(`SingBack can't take music out of ${b[1]} links. Streaming services lock their audio, and taking it out breaks their rules. Instead: open a MusicXML, MIDI or ABC file of the piece, upload a recording you made yourself, or sing the tune with “Sing or hum a tune”.`);
+  if(b)throw new Error(`SingBack can't copy the sound out of ${b[1]} links (the service doesn't allow it). Instead: play the song on another device or speaker and tap “Listen to music playing” below, or open a MusicXML, MIDI or ABC file of the piece.`);
   if(/musescore\.com/i.test(v))throw new Error('MuseScore.com pages need a signed-in download. On MuseScore, use Download → MusicXML (or MIDI), then open that file here with “Open a file”.');
   const url=fixUrl(v);status('Fetching…');
   const r=await fetchBytes(url);return done(await loadBytes(r.buf,url,0));
@@ -377,12 +379,15 @@ sec.innerHTML=`<div class="row" style="margin-bottom:12px">${back}<h1 style="fon
 <div style="display:grid;gap:14px;max-width:900px">
 <div class="card" style="display:grid;gap:10px"><b>Paste a link or music text</b>
 <textarea class="field" id="scIn" rows="3" placeholder="https://… link to a MusicXML, MIDI or ABC file, or a page that has ABC music. You can also paste ABC text." style="min-height:84px"></textarea>
-<div class="xbtns"><button class="pri" id="scGo">Open</button><button class="btn" id="scFileBtn">Open a file</button><button class="btn" id="scRecBtn">Sing or hum a tune</button></div>
+<div class="xbtns"><button class="pri" id="scGo">Open</button><button class="btn" id="scFileBtn">Open a file</button></div><div class="xbtns"><button class="btn" id="scRecBtn">Sing or hum a tune</button><button class="btn" id="scLsBtn">Listen to music playing</button></div>
+<label class="small row" style="gap:6px;flex-wrap:wrap">Recordings you open are<select id="scKind"><option value="voice">one voice or instrument</option><option value="song">a full song (band, piano, choir)</option></select></label>
 <input type="file" id="scFile" hidden accept=".musicxml,.xml,.mxl,.mid,.midi,.kar,.abc,.txt,audio/*,.mp3,.m4a,.wav">
 <div id="scStatus" class="small" aria-live="polite"></div></div>
 <div id="scRec" class="card" hidden style="display:grid;gap:10px"></div>
+<div id="scYT" class="card" hidden style="display:grid;gap:10px"></div>
+<div id="scLs" class="card" hidden style="display:grid;gap:10px"></div>
 <div class="card" style="display:grid;gap:8px"><b>Try an example</b><div class="chips">${EX.map(([u,l])=>`<button class="chip" data-scx="${u}">${l}</button>`).join('')}</div></div>
-<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>What doesn't:</b> YouTube, Spotify and other streaming links (their audio is locked, and taking it out breaks their rules), and PDF scores (pictures, not music data). Full band or choir recordings can't be split into parts here; a single voice works best.</div>
+<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>YouTube links:</b> the video plays here, SingBack searches free score libraries for the piece, and it can listen while the video plays to write down the tune, chords and key.<br><br><b>Spotify, Apple Music and other apps:</b> play the song on another device or speaker and use “Listen to music playing”.<br><br><b>Limits:</b> music heard from a full band is written down as a draft: chords and key are usually close, the tune is a rough guide. PDF scores are pictures, not music data, so they can't be read.</div>
 </div>`;
 const sv=document.createElement('section');sv.id='scoreview';sv.className='screen';
 sv.innerHTML=`<div class="row sp" style="margin-bottom:10px"><button class="icon" data-go="score" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div style="text-align:center;flex:1"><h1 style="font-size:20px" id="svTitle"></h1><div class="small" id="svSub"></div></div><span style="width:44px"></span></div>
@@ -427,7 +432,7 @@ function build(){
   const T={fifths:f,mode:S.mode,beats:S.beats,beatType:S.beatType,pickup:S.pickup};
   let chords,src;
   if(S.chordSyms){chords=S.chordSyms.slice().sort((a,b)=>a.t-b.t).map((c,i,a)=>{const p=parseSym(c.sym,S);const e=i+1<a.length?a[i+1].t:end;if(!p)return {t:c.t,e,sym:c.sym,roman:'',r:null};
-      const r=pcOf(p.r+sh),cc={t:c.t,e,r,q:p.q,bass:p.bass===null?null:pcOf(p.bass+sh)};const o=chordObj(cc,T);if(!sh)o.sym=c.sym;return o});src='Chord symbols as written in the score.'}
+      const r=pcOf(p.r+sh),cc={t:c.t,e,r,q:p.q,bass:p.bass===null?null:pcOf(p.bass+sh)};const o=chordObj(cc,T);if(!sh)o.sym=c.sym;return o});src=S.source==='listen'?'Chords heard in the music, every half bar. A draft: check them by ear.':'Chord symbols as written in the score.'}
   else if(S.parts.length>1||S.parts.some(p=>p.notes.some(n=>n.midis.length>1))){chords=analyse(S.parts.flatMap(p=>p.notes).map(n=>({t:n.t,d:n.d,midis:n.midis.map(m=>m+sh)})),T,end);src='Worked out from all the notes of every part, half a bar at a time. Check them: passing notes can fool it.'}
   else{chords=harmonize(mel,T,end);src='Suggested chords: this music has only a melody, so SingBack chose chords from the key that fit it. They are one good choice, not the only one.'}
   chords=chords.filter(c=>c.t<end);
@@ -438,7 +443,7 @@ function build(){
   $('svTitle').textContent=S.title||'Untitled';
   $('svSub').textContent=[S.composer,NOTE.keyName(f,S.mode)+(S.keyGuessed?' (key guessed)':''),`${S.beats}/${S.beatType}`,`♩ = ${bpm}${S.autoTempo?' (guessed)':''}`].filter(Boolean).join(' · ');
   $('svKey').textContent=NOTE.keyName(f,S.mode).replace(' major','').replace(' minor',' m')+(sh?` (${sh>0?'+':''}${sh})`:'');
-  $('svNote').innerHTML=S.draft?`<div class="note warn"><b>Draft written down from sound.</b> Notes are rounded to the nearest semitone and the rhythm to a grid at ♩ = ${bpm}${S.autoTempo?', a guessed tempo':''}. Check it by ear and against the music. ${esc(S.note||'')}</div>`:(S.parts.length>1?`<div class="small" style="text-align:center">${S.parts.length} parts: ${S.parts.map(p=>esc(p.name)).join(', ')}. The melody staff shows the top line of the part you choose.</div>`:'');
+  $('svNote').innerHTML=S.source==='listen'?`<div class="note warn"><b>Draft written down from the music it heard.</b> Key, tempo (♩ = ${bpm}) and chords are worked out from all the instruments and are usually close. The tune on the top staff is the loudest note line SingBack could follow, so with singers plus a band it can jump to another instrument or octave. Play it back and compare with the original. ${esc(S.note||'')}</div>`:S.draft?`<div class="note warn"><b>Draft written down from sound.</b> Notes are rounded to the nearest semitone and the rhythm to a grid at ♩ = ${bpm}${S.autoTempo?', a guessed tempo':''}. Check it by ear and against the music. ${esc(S.note||'')}</div>`:(S.parts.length>1?`<div class="small" style="text-align:center">${S.parts.length} parts: ${S.parts.map(p=>esc(p.name)).join(', ')}. The melody staff shows the top line of the part you choose.</div>`:'');
   $('svPart').innerHTML=S.parts.map((p,i)=>`<option value="${i}" ${i===view.part?'selected':''}>${esc(p.name)}</option>`).join('');$('svPartW').hidden=S.parts.length<2;
   $('svLabels').value=view.labels;$('svHarm').checked=view.harm;
   $('svChSrc').textContent=src;
@@ -497,7 +502,9 @@ sec.addEventListener('click',e=>{const b=e.target.closest('[data-scx]');if(b)gua
 
 /* sing or hum a tune */
 let REC=null;
-$('scRecBtn').onclick=()=>{const box=$('scRec');box.hidden=false;
+$('scKind').value=store.get('scKind','voice');$('scKind').onchange=()=>store.set('scKind',$('scKind').value);
+$('scLsBtn').onclick=()=>SB.listen&&SB.listen.openListen();
+$('scRecBtn').onclick=()=>{const box=$('scRec');box.hidden=false;$('scYT').hidden=true;$('scLs').hidden=true;if(SB.listen)SB.listen.stop();
   box.innerHTML=`<b>Sing or hum a tune</b><div class="small">Sing one note at a time on “la” or “doo”, in a quiet room. SingBack writes down the melody and suggests chords.</div>
   <div class="row" style="flex-wrap:wrap;gap:8px 14px"><label class="small row" style="gap:6px">Click track<select id="rcBpm"><option value="0">No click (tempo guessed)</option><option value="60">♩ = 60</option><option value="80" selected>♩ = 80</option><option value="100">♩ = 100</option></select></label></div>
   ${SB.tunerHTML('rcM','')}<div class="xbtns"><button class="pri" id="rcStart">● Start recording</button><button class="btn" id="rcStop" disabled>■ Stop and write it down</button></div>`;
@@ -518,5 +525,6 @@ function recStop(){
 }
 SB.hideHooks.push(()=>{if(REC){clearInterval(REC.tick);REC=null;SB.pitch.stop()}});
 SB.routes.score=()=>{stop();show('score')};
+SB.scoreLib={notesToScore,framesToNotes,done,fetchBytes,parseABC,decodeAudio,status};
 SB.scoreTest={parseABC,parseMusicXML,parseMIDI,analyse,harmonize,notesToScore,framesToNotes,loadBytes,done};
 })();

@@ -24,3 +24,10 @@ A solfège ear-training and sight-singing app for students and teachers. Runs in
 
 ## Files
 `index.html` (core app, Echo Chain, Intervals) and `js/`: `notation.js` (staff drawing), `pitch.js` (microphone), `records.js` (export), `songs.js`, `chords.js`, `sight.js`, `teacher.js`, `score.js` (file import and harmony). `samples/` holds example scores.
+
+## YouTube links and listening to music
+
+- Paste a YouTube link in **Open a score**: the video plays inside SingBack, its title is read, and free score libraries (The Session, IMSLP, MuseScore, abcnotation) are searched for the piece. Folk tunes from The Session open directly.
+- **Listen while it plays / Listen to music playing**: the microphone listens to any music (YouTube, Spotify, a CD, a live piano) and SingBack writes down a draft: key, tempo, chords every half bar, and the loudest tune line. Up to 3 minutes.
+- Recordings of a full song can be opened as files with "Recordings you open are: a full song".
+- SingBack never copies audio out of YouTube or other streaming services.
