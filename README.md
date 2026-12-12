@@ -11,6 +11,10 @@ A solfège ear-training and sight-singing app for students and teachers. Runs in
 - **Sight-singing**: short generated melodies at 4 levels, with key chords, a count-in and a moving cursor. The microphone checks each note, or students check themselves.
 - **Open a score**: paste a link or open a file (MusicXML, .mxl, MIDI, ABC) to see the melody on a staff with solfège, the chords (as written, worked out from the parts, or suggested for a bare melody), a harmony staff and a bar-by-bar chord chart with Roman numerals. Play it back, transpose it, sight-sing it. Recordings of one voice (mp3, m4a, wav) or singing into the microphone become a draft melody.
 
+## Playback and scoring
+- A bar at the bottom of every screen has **▶ Play** (hear the current notes again), **■ Stop** (silence everything right away; during the listening phase it jumps straight to your turn) and a **− / +** volume control (0–200%, remembered on the device).
+- Echo Chain lines up what you sing or tap with the pattern: a missed, wrong or extra note only costs that note, and the notes after it still count. Chord singing skips ahead the same way.
+
 ## Tools
 - **Interval songs**: the song list, playable, with a box for your own songs.
 - **Teacher mode**: create a class, make an assignment, get an 8-character class code (and QR/link). Students type the code and their name; at the end they send their result back as a link, which files itself under the class when the teacher opens it. Class results export to CSV and PDF.

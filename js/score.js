@@ -475,7 +475,8 @@ function play(){
 }
 function stop(){if(P){clearTimeout(P.timer);cancelAnimationFrame(P.raf);if(P.last>=0)NOTE.mark($('svSheet'),P.last,'');P=null}const b=$('svPlay');if(b)b.textContent='▶ Play'}
 SB.hideHooks.push(stop);
-$('svPlay').onclick=play;$('svStop').onclick=stop;
+$('svPlay').onclick=play;$('svStop').onclick=()=>{stop();SB.hush()};
+SB.players.scoreview={play,stop};
 $('svInst').innerHTML=INSTR.map(([v,l])=>`<option value="${v}" ${v===(cfg.inst||'piano')?'selected':''}>${l}</option>`).join('');
 $('svPart').onchange=()=>{view.part=+$('svPart').value;stop();build()};
 $('svLabels').onchange=()=>{view.labels=$('svLabels').value;store.set('svLabels',view.labels);draw()};
@@ -514,7 +515,7 @@ async function recStart(){
   try{await SB.pitch.start((m,now)=>{SB.tunerShow('rcM',m);if(!REC)return;if(REC.t0!==null&&now>=REC.t0)REC.frames.push({t:(now-REC.t0)/1000,m})})}
   catch(e){const mm=$('rcMMsg');if(mm)mm.innerHTML=`<div class="note warn">${SB.pitch.micError(e)} You can also record on your phone's Voice Memos and open the file with “Open a file”.</div>`;REC=null;return}
   $('rcStart').disabled=true;$('rcStop').disabled=false;
-  if(bpm){const q=60/bpm,a=SB.audio();const ck=(w,acc)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1760:1320;o.connect(g).connect(a.destination);const t=a.currentTime+w;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.2:.12,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.06);o.start(t);o.stop(t+.08)};
+  if(bpm){const q=60/bpm,a=SB.audio();const ck=(w,acc)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1760:1320;o.connect(g).connect(SB.bus());const t=a.currentTime+w;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.2:.12,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.06);o.start(t);o.stop(t+.08)};
     for(let i=0;i<4;i++)ck(.2+i*q,i===0);REC.t0=performance.now()+200+4*q*1000;$('rcMState').textContent='Count-in… start on the 5th click';
     REC.tick=setInterval(()=>{if(!REC)return;const n=Math.floor((performance.now()-REC.t0)/(q*1000));if(n>=REC.clicks&&performance.now()>=REC.t0){ck(.02,n%4===0);REC.clicks=n+1;$('rcMState').textContent='Recording'}},20)}
   else{REC.t0=performance.now();$('rcMState').textContent='Recording'}

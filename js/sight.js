@@ -142,7 +142,7 @@ async function keyChords(){
   await wait(3000);toneMidi(first.midi,0,1.3,.28);big('Your first note: '+NOTE.syllable(first.sp[0],m.fifths,m.mode));
   await wait(1500);
 }
-function click(when,acc){const a=audio(),o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1760:1320;o.connect(g).connect(a.destination);const t=a.currentTime+when;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.22:.14,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.07);o.start(t);o.stop(t+.09)}
+function click(when,acc){const a=audio(),o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1760:1320;o.connect(g).connect(SB.bus());const t=a.currentTime+when;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.22:.14,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.07);o.start(t);o.stop(t+.09)}
 async function sing(){
   if(SS.phase==='run')return;
   const m=SS.mel,q=60/m.bpm;SS.phase='run';SS.attempt++;$('ssFb').hidden=true;draw();btns([['stop','Stop']]);
@@ -228,6 +228,7 @@ function finish(){
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-ssplay]');if(b){const keep=SS.mel;SS.mel=SS.res[+b.dataset.ssplay].mel;playMel();SS.mel=keep}});
 $('ssQuit').onclick=()=>{SS.gen++;SS.on=false;SS.phase='idle';cancelAnimationFrame(SS.raf);SB.pitch.stop();show('home')};
+SB.players.ss={play(){if(SS.mel&&SS.phase!=='run')playMel()},stop(){}};
 SB.hideHooks.push(()=>{if(SS.on){SS.gen++;SS.on=false;SS.phase='idle';cancelAnimationFrame(SS.raf);show('home')}});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(SS.on&&SS.mel&&SS.phase!=='run'&&$('ss').classList.contains('on'))draw()},200)});
 SB.routes.sssetup=()=>{renderSetup();show('sssetup')};
