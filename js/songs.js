@@ -53,5 +53,6 @@ function render(){
 }
 sec.addEventListener('click',e=>{const b=e.target.closest('[data-sgp]');if(!b)return;audio();const v=IVB[b.dataset.sgp],root=b.dataset.dir==='up'?60:72,d=b.dataset.dir==='up'?1:-1;toneMidi(root,0,1.1);toneMidi(root+d*v.semi,1.25,1.4)});
 sec.addEventListener('change',e=>{const i=e.target.closest('[data-sgi]');if(!i)return;const my=mine(),id=i.dataset.sgi;my[id]=my[id]||{};my[id][i.dataset.dir]=i.value.trim().slice(0,80);store.set('mysongs',my)});
+SB.players.songs={stop(){}};
 SB.routes.songs=()=>{render();show('songs')};
 })();

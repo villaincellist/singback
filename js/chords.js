@@ -104,7 +104,7 @@ async function next(){
     s2.querySelectorAll('.ivb').forEach(b=>b.classList.remove('ok','bad','sel'));
     if(cc.task==='read'){staff($('chStaff'),c,true);big('What chord is this?')}
     else if(cc.task==='sing'){staff($('chStaff'),c,'name');big(`Sing ${chordName(c)}${c.inv?' ('+INV[c.inv].toLowerCase()+')':''}`);$('chStitle').textContent='Start on the lowest note';
-      CH.sing={i:0,cand:null,since:0};singDots();await wait(400);toneMidi(c.tones[0].midi,0,1.4,.26);await wait(1600)}
+      CH.sing={i:0,cand:null,since:0,hits:[]};singDots();await wait(400);toneMidi(c.tones[0].midi,0,1.4,.26);await wait(1600)}
     else{staff($('chStaff'),c,false);big('Listen…');await wait(400);const ms=play(c);await wait(ms);big(cc.inv==='name'?'Which chord and inversion?':'Which chord?')}
     CH.phase='turn';if(cc.task==='sing')big('Sing the notes from the bottom up');
     timer();
@@ -132,15 +132,15 @@ s2.addEventListener('click',e=>{
 function answer(q,inv,timeout){
   if(!CH.on||CH.phase!=='turn')return;stopT();CH.phase='fb';
   const c=CH.cur;let ok,qOk=null,iOk=null;
-  if(cc.task==='sing'){ok=!timeout&&CH.sing.i>=c.tones.length}
+  if(cc.task==='sing'){ok=c.tones.every((t,k)=>CH.sing.hits[k])}
   else{qOk=q===c.q;iOk=cc.inv!=='name'||inv===c.inv;ok=!!(qOk&&iOk)}
-  CH.res.push({c,q,inv,ok,qOk,iOk,sungN:cc.task==='sing'?CH.sing.i:null});
+  CH.res.push({c,q,inv,ok,qOk,iOk,sungN:cc.task==='sing'?CH.sing.hits.filter(Boolean).length:null});
   const st=store.get('chstats',{}),r=st[c.q]||[0,0];r[0]++;if(ok)r[1]++;st[c.q]=r;store.set('chstats',st);
   staff($('chStaff'),c,'name');
   $('chStitle').textContent=`${chordSym(c)} · ${c.tones.map(t=>NOTE.spName(t)).join(' ')}${c.inv?' · '+INV[c.inv]:''}`;
   big((ok?'✓ ':'✕ ')+Q[c.q].n+(cc.inv==='name'||cc.task!=='hear'?(c.inv?' · '+INV[c.inv].toLowerCase():' · root position'):''),ok?'var(--teal)':'var(--coral)');
   let fb='';
-  if(cc.task==='sing')fb=ok?'All notes sung in order.':`You sang ${CH.sing.i} of ${c.tones.length} notes in time.`;
+  if(cc.task==='sing'){const h=CH.sing.hits.filter(Boolean).length;fb=ok?'All notes sung in order.':`You sang ${h} of ${c.tones.length} notes right.`}
   else if(q===null)fb='Time ran out.';
   else if(!qOk)fb=`You chose ${Q[q].n.toLowerCase()}. It was ${chordName(c)}.`;
   else if(!iOk)fb=`Right chord. The lowest note is the ${['root','3rd','5th','7th'][c.inv]}, so it is in ${INV[c.inv].toLowerCase()}${inv!==null?`, not ${INV[inv].toLowerCase()}`:''}.`;
@@ -153,7 +153,7 @@ function answer(q,inv,timeout){
   wait(Math.max(2800,ms+700)).then(()=>CH.trial<SB.getTrials()?next():finish()).catch(()=>{});
 }
 function tally(){const n=CH.res.length,r=CH.res.filter(x=>x.ok).length;$('chTally').textContent=n?`${r} of ${n} right · ${Math.round(r/n*100)}%`:`${SB.getTrials()} chords · mistakes don't stop you`}
-function singDots(){const c=CH.cur;if(!$('chDots')||!c)return;$('chDots').innerHTML=c.tones.map((t,i)=>`<span class="dot" style="width:auto;padding:0 8px;border-radius:12px;${i<CH.sing.i?'background:var(--teal);border-color:var(--teal);color:#15122B':''}">${esc(NOTE.spName(t))}</span>`).join('')}
+function singDots(){const c=CH.cur;if(!$('chDots')||!c)return;$('chDots').innerHTML=c.tones.map((t,i)=>`<span class="dot" style="width:auto;padding:0 8px;border-radius:12px;${i<CH.sing.i?(CH.sing.hits[i]?'background:var(--teal);border-color:var(--teal);color:#15122B':'border-color:var(--coral);color:var(--coral)'):''}">${esc(NOTE.spName(t))}</span>`).join('')}
 async function startMic(){
   const st=$('chMState');
   try{await SB.pitch.start((midi,now)=>{
@@ -162,7 +162,8 @@ async function startMic(){
       const c=CH.cur,S_=CH.sing;if(midi===null){S_.cand=null;return}
       const p=SB.pcOf(Math.round(midi));
       if(S_.cand!==p){S_.cand=p;S_.since=now;return}
-      if(now-S_.since>380&&p===SB.pcOf(c.tones[S_.i].midi)){S_.i++;S_.cand=null;singDots();if(S_.i>=c.tones.length)answer(null,null,false)}
+      if(now-S_.since>380){ /* the expected note, or one of the next two: then the skipped ones count as missed */
+        for(let k=S_.i;k<Math.min(c.tones.length,S_.i+3);k++)if(p===SB.pcOf(c.tones[k].midi)){while(S_.i<k){S_.hits[S_.i]=false;S_.i++}S_.hits[S_.i]=true;S_.i++;S_.cand=null;singDots();if(S_.i>=c.tones.length)answer(null,null,false);break}}
     });if(st)st.textContent='Listening'}
   catch(e){if(st)st.textContent='Not available';const m=$('chMMsg');if(m)m.innerHTML=`<div class="note warn">${SB.pitch.micError(e)}</div>`}
 }
@@ -189,6 +190,10 @@ function finish(){
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-chplay]');if(b)play(CH.res[+b.dataset.chplay].c,'both')});
 $('chReplay').onclick=()=>{if(CH.cur&&CH.on&&CH.phase!=='listen')play(CH.cur)};
+SB.players.ch={
+  play(){if(CH.cur&&CH.on&&(CH.phase!=='listen'||cc.task==='sing'))play(CH.cur)},
+  stop(){if(CH.on&&CH.phase==='listen'){CH.gen++;CH.phase='turn';big(cc.task==='sing'?'Sing the notes from the bottom up':cc.inv==='name'?'Which chord and inversion?':'Which chord?');timer()}}
+};
 $('chQuit').onclick=()=>{CH.gen++;CH.on=false;stopT();SB.pitch.stop();show('home')};
 SB.hideHooks.push(()=>{if(CH.on){CH.gen++;CH.on=false;stopT();show('home')}});
 const st=document.createElement('style');st.textContent='.ivb.sel{outline:3px solid var(--coral);outline-offset:-3px}';document.head.appendChild(st);

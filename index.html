@@ -116,6 +116,18 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
 
 .tnum{font:700 15px 'Space Grotesk',sans-serif;width:56px}
 .tnum small{display:block;font:500 12px Inter,sans-serif;color:var(--mut)}
+/* play / stop / volume dock, on every screen */
+.wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;display:flex;gap:8px;align-items:center;background:rgba(34,30,66,.96);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100vw - 16px)}
+.dock button{min-height:48px;border-radius:999px;font-weight:700;padding:0 18px;white-space:nowrap}
+.dock .dplay{background:var(--teal);color:#15122B}
+.dock .dstop{background:var(--coral);color:#15122B}
+.dock button[hidden]{display:none}
+.dock .vol{display:flex;align-items:center;gap:4px;background:var(--card2);border-radius:999px;padding:0 4px}
+.dock .vol button{width:48px;padding:0;font-size:24px;line-height:1;background:transparent;color:var(--ink)}
+.dock .vol button:disabled{opacity:.35}
+.dock .vv{min-width:64px;text-align:center;font:700 14px 'Space Grotesk',sans-serif;display:flex;align-items:center;gap:4px;justify-content:center}
+@media(max-width:420px){.dock button{padding:0 13px}.dock .vol button{width:42px}.dock .vv{min-width:52px}}
 </style>
 </head>
 <body>
@@ -255,9 +267,14 @@ kbd{background:var(--card2);border-radius:5px;padding:1px 6px;font-size:12px}
   </div>
 </section>
 </div>
+<div class="dock" id="dock" role="toolbar" aria-label="Playback and volume">
+  <button class="dplay" id="dPlay" hidden aria-label="Play the notes">▶ Play</button>
+  <button class="dstop" id="dStop" aria-label="Stop the sound">■ Stop</button>
+  <div class="vol"><button id="vDn" aria-label="Volume down">−</button><span class="vv" aria-live="polite"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6"/></svg><span id="vVal">100%</span></span><button id="vUp" aria-label="Volume up">+</button></div>
+</div>
 
 <script>
-window.SB={routes:{},mods:{},hideHooks:[],finished(){},leave:null};
+window.SB={routes:{},mods:{},players:{},hideHooks:[],finished(){},leave:null};
 {
 const COL={Do:'#E5484D',Di:'#F06A6E',Ra:'#F06A6E',Re:'#FF8A65',Ri:'#FFB08F',Me:'#FFC94D',Mi:'#FFD166',Fa:'#5BC46B',Fi:'#86D98F',Se:'#86D98F',Sol:'#3DD6C4',Si:'#8BE7DC',Le:'#4C8DFF',La:'#4C8DFF',Li:'#8FB6FF',Te:'#9B8CFF',Ti:'#9B8CFF'};
 const SCALES={
@@ -282,6 +299,17 @@ function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}
 function audio(){if(!ac){session(mic?'play-and-record':'playback');ac=new (window.AudioContext||window.webkitAudioContext)();
   try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
   if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+/* master volume bus: every sound goes through it, so the − / + buttons and Stop reach all of them */
+let master=null,limiter=null,vol=Math.min(2,Math.max(0,+store.get('vol',1)||0));if(!isFinite(vol))vol=1;
+function bus(){const a=audio();
+  if(!limiter){limiter=a.createDynamicsCompressor();limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.12;limiter.connect(a.destination)}
+  if(!master){master=a.createGain();master.gain.value=vol;master.connect(limiter)}
+  return master}
+function setVol(v){vol=Math.round(Math.min(2,Math.max(0,v))*10)/10;store.set('vol',vol);if(master&&ac){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(vol,ac.currentTime,.03)}renderVol()}
+function renderVol(){const v=$('vVal');if(v)v.textContent=Math.round(vol*100)+'%';const d=$('vDn'),u=$('vUp');if(d)d.disabled=vol<=0;if(u)u.disabled=vol>=2}
+/* silence everything that is sounding or already scheduled */
+function hush(){if(master&&ac){const m=master,t=ac.currentTime;m.gain.cancelScheduledValues(t);m.gain.setValueAtTime(m.gain.value,t);m.gain.linearRampToValueAtTime(0,t+.04);setTimeout(()=>{try{m.disconnect()}catch(e){}},120);master=null}
+  stopDrone();playingUntil=0}
 document.addEventListener('pointerdown',()=>{audio()},{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){SB.hideHooks.forEach(f=>{try{f()}catch(e){}});stopMic();if(IV.on){IV.gen++;IV.on=false;cancelAnimationFrame(IV.raf);show('home')}if(S.phase!=='idle'&&S.phase!=='done'){S.gen++;S.phase='idle';stopTimer();stopDrone();show('home')}}});
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
@@ -291,7 +319,7 @@ const INSTR=[['piano','Piano'],['oboe','Oboe'],['cello','Cello'],['organ','Organ
 function env(g,t,peak,att,dur,rel,sus){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setValueAtTime(peak,t+att);g.gain.linearRampToValueAtTime(peak*(sus??1),t+Math.max(att+.01,dur-rel));g.gain.linearRampToValueAtTime(0,t+dur)}
 function vib(a,o,t,f,depth,delay){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=5.4;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(0,t+delay);lg.gain.linearRampToValueAtTime(f*depth,t+delay+.4);l.connect(lg).connect(o.frequency);return l}
 function voice(f,t,dur,vol,inst){
-  const a=ac,out=a.createGain();out.connect(a.destination);const stops=[];
+  const a=ac,out=a.createGain();out.connect(bus());const stops=[];
   const osc=(type,fr)=>{const o=a.createOscillator();o.type=type;o.frequency.value=fr;stops.push(o);return o};
   if(inst==='organ'){
     env(out,t,vol*.8,.03,dur,.08,1);
@@ -324,12 +352,12 @@ function voice(f,t,dur,vol,inst){
 }
 function tone(semi,when=0,dur=.8,vol=.32){const a=audio();voice(midiHz(tonicMidi()+semi),a.currentTime+when,dur,vol,cfg.inst||'piano')}
 function toneMidi(m,when=0,dur=1,vol=.3,inst){const a=audio();voice(midiHz(m),a.currentTime+when,dur,vol,inst||cfg.inst||'piano')}
-function startDrone(){stopDrone();if(!cfg.drone)return;const a=audio(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=midiHz(tonicMidi()-12);g.gain.value=0;g.gain.linearRampToValueAtTime(.06,a.currentTime+.5);o.connect(g).connect(a.destination);o.start();drone={o,g}}
+function startDrone(){stopDrone();if(!cfg.drone)return;const a=audio(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=midiHz(tonicMidi()-12);g.gain.value=0;g.gain.linearRampToValueAtTime(.06,a.currentTime+.5);o.connect(g).connect(bus());o.start();drone={o,g}}
 function stopDrone(){if(drone){try{drone.g.gain.linearRampToValueAtTime(0,ac.currentTime+.2);drone.o.stop(ac.currentTime+.25)}catch(e){}drone=null}}
 
 /* ---------- state ---------- */
 let TRIALS=10;
-const S={seq:[],chain:[],ans:[],trials:[],idx:0,round:0,trial:0,phase:'idle',miss:null,timerEnd:0,raf:0,gen:0,playing:-1,reveal:false};
+const S={seq:[],chain:[],ans:[],sung:[],trials:[],idx:0,round:0,trial:0,phase:'idle',miss:null,timerEnd:0,raf:0,gen:0,playing:-1,reveal:false};
 const scale=()=>SCALES[cfg.scale].n;
 const pcOf=s=>((s%12)+12)%12;
 const nameOf=semi=>{const s=scale().find(x=>x[0]===semi)||scale().find(x=>x[0]%12===pcOf(semi));return s?s[1]:SCALES.chrom.n[pcOf(semi)][1]};
@@ -338,7 +366,14 @@ const inKey=()=>cfg.input==='Sing'?'sing':'tap';
 const bestKey=()=>isTrials()?`bestT:${cfg.scale}:${inKey()}`:`best:${cfg.scale}:${inKey()}`;
 
 /* ---------- navigation ---------- */
-function show(id){if(SB.leave)SB.leave(id);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='home')renderHome()}
+let curScreen='home';
+function show(id){if(SB.leave)SB.leave(id);if(id!==curScreen)hush();curScreen=id;document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);if(id==='home')renderHome();renderDock()}
+/* Play / Stop for whichever exercise is on screen (each mode registers SB.players[screenId]) */
+function renderDock(){const p=SB.players[curScreen];$('dPlay').hidden=!(p&&p.play);renderVol()}
+$('dPlay').onclick=()=>{audio();const p=SB.players[curScreen];if(p&&p.play)p.play()};
+$('dStop').onclick=()=>{const p=SB.players[curScreen];hush();if(p&&p.stop)p.stop()};
+$('vDn').onclick=()=>{setVol(vol-.1);if(performance.now()>playingUntil)toneMidi(72,0,.3,.22)};
+$('vUp').onclick=()=>{setVol(vol+.1);if(performance.now()>playingUntil)toneMidi(72,0,.3,.22)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
   if(g==='quick'){cfg.input='Ladder';cfg.scale='major';cfg.key=0;cfg.style='trials';start()}
   else if(g==='singsetup'){cfg.input='Sing';renderSetup();show('setup')}
@@ -409,7 +444,7 @@ function makePattern(){
 async function nextTrial(){S.trial++;S.seq=makePattern();S.round=S.seq.length;await playSeq()}
 async function playSeq(){
   try{
-    S.phase='listen';S.idx=0;S.ans=[];S.reveal=false;stopTimer();$('timer').style.width='0';
+    S.phase='listen';S.idx=0;S.ans=[];S.sung=[];S.reveal=false;stopTimer();$('timer').style.width='0';
     const n=S.seq.length;
     $('round').textContent=isTrials()?`Trial ${S.trial} of ${TRIALS} · ${n} note${n>1?'s':''}`:`Round ${n} · ${n} note${n>1?'s':''}`;
     setBig('Listen…');S.playing=-1;renderDots();drawStaff();
@@ -424,8 +459,43 @@ function startTimer(){stopTimer();if(!cfg.timer){$('timer').style.width='0';retu
   S.timerEnd=performance.now()+cfg.timer*1000;
   const tick=()=>{const left=S.timerEnd-performance.now();$('timer').style.width=Math.max(0,left/(cfg.timer*10))+'%';if(left<=0){answer(null);return}S.raf=requestAnimationFrame(tick)};tick()}
 function stopTimer(){cancelAnimationFrame(S.raf)}
+/* Line up what was sung or tapped with the pattern, so one missed, wrong or extra note
+   doesn't shift every later note out of place. Scores: right note +2, wrong note 0,
+   missed note -1, extra note -1; the best-scoring line-up wins (ties: wrong note over skip).
+   final=false: only the part of the pattern reached so far; final=true: the whole pattern. */
+function align(seq,sung,final){
+  const n=seq.length,m=sung.length,NEG=-1e9;
+  const dp=Array.from({length:n+1},()=>new Array(m+1).fill(NEG)),bt=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  dp[0][0]=0;
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    if(i===0&&j===0)continue;let b=NEG,w=0;
+    if(i>0&&j>0){const v=dp[i-1][j-1]+(pcOf(sung[j-1])===pcOf(seq[i-1])?2:0);if(v>b){b=v;w=1}}
+    if(i>0){const v=dp[i-1][j]-1;if(v>b){b=v;w=2}}
+    if(j>0){const v=dp[i][j-1]-1;if(v>b){b=v;w=3}}
+    dp[i][j]=b;bt[i][j]=w}
+  let I=n;if(!final){I=0;for(let i=1;i<=n;i++)if(dp[i][m]>dp[I][m])I=i}
+  const ans=new Array(I);let i=I,j=m;
+  while(i>0||j>0){const w=bt[i][j];
+    if(w===1){ans[i-1]={semi:sung[j-1],ok:pcOf(sung[j-1])===pcOf(seq[i-1])};i--;j--}
+    else if(w===2){ans[i-1]={semi:null,ok:false};i--}
+    else j--}
+  return {i:I,ans};
+}
+function trialDone(){
+  const al=align(S.seq,S.sung,true);S.ans=al.ans;S.idx=S.seq.length;
+  for(let k=1;k<S.seq.length;k++)trackMove(S.seq[k-1],S.seq[k],S.ans[k].ok);
+  renderDots();endTrial();
+}
 function answer(semi){
   if(S.phase!=='turn')return;
+  if(isTrials()){
+    if(semi===null){trialDone();return}
+    S.sung.push(semi);
+    const al=align(S.seq,S.sung,false);S.ans=al.ans;S.idx=al.i;
+    renderDots();drawStaff();
+    if(al.i>=S.seq.length||S.sung.length>=S.seq.length+4)trialDone();else startTimer();
+    return;
+  }
   const want=S.seq[S.idx],ok=semi!==null&&pcOf(semi)===pcOf(want);
   if(S.idx>0)trackMove(S.seq[S.idx-1],want,ok);
   S.ans.push({semi,ok});
@@ -475,6 +545,12 @@ $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-play]');
 $('again').onclick=()=>SB.mods[lastMode]?SB.mods[lastMode].again():lastMode==='iv'?ivStart():start();
 $('rSet').onclick=()=>{if(SB.mods[lastMode])SB.mods[lastMode].settings();else if(lastMode==='iv'){renderIvSetup();show('ivsetup')}else{renderSetup();show('setup')}};
 $('replay').onclick=()=>{if(S.phase==='turn')playSeq()};
+SB.players.game={
+  play(){if(S.phase==='turn')playSeq();else if(S.phase==='ok'||S.phase==='miss'){const len=Math.min(cfg.noteLen,1.5);S.seq.forEach((x,i)=>tone(x,i*(len+.15),len))}},
+  stop(){ /* stop the pattern mid-way: go straight to "Your turn" */
+    if(S.phase==='listen'){S.gen++;S.playing=-1;S.phase='turn';setBig('Your turn!','var(--teal)');drawStaff();startTimer()}}
+};
+SB.players.results={stop(){}};
 $('quit').onclick=()=>{S.gen++;S.phase='idle';stopTimer();stopMic();stopDrone();show('home')};
 
 function trackMove(a,b,ok){const k=nameOf(a)+' → '+nameOf(b),mv=store.get('moves',{});const r=mv[k]||[0,0];r[0]++;if(ok)r[1]++;mv[k]=r;store.set('moves',mv)}
@@ -507,7 +583,7 @@ function staffSVG(seq,ans,reveal,playing,mode){
     let col=C.ink,label=nameOf(seq[i])+(seq[i]===12?'′':''),under='',semi=seq[i];
     if(i===0&&n>1)s+=`<text x="${x}" y="11" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" fill="${C.mut}">start</text>`;
     if(i===n-1&&n>1)s+=`<text x="${x}" y="11" text-anchor="middle" font-size="10" font-family="Inter,sans-serif" fill="${C.mut}">end</text>`;
-    if(visible){if(a){col=a.ok?C.ok:C.bad;if(!a.ok)under=a.semi===null?'no answer':'you: '+nameOf(a.semi)}if(i===playing)col=C.play}
+    if(visible){if(a){col=a.ok?C.ok:C.bad;if(!a.ok)under=a.semi===null?'missed':'you: '+nameOf(a.semi)}if(i===playing)col=C.play}
     else if(a&&a.semi!==null){col=C.mut;semi=a.semi;label=nameOf(a.semi)}
     else{s+=`<text x="${x}" y="${Y(4)+7}" text-anchor="middle" font-size="20" font-weight="700" font-family="Inter,sans-serif" fill="#B9B5CF">?</text><text x="${x}" y="112" text-anchor="middle" font-size="12" font-family="Inter,sans-serif" fill="#B9B5CF">?</text>`;continue}
     const {pos,acc}=spell(semi),y=Y(pos);
@@ -801,6 +877,12 @@ function ivPadRender(){
 }
 $('ivPad').addEventListener('click',e=>{const b=e.target.closest('[data-iv]');if(b)ivAnswer(b.dataset.iv)});
 $('ivReplay').onclick=()=>{if(!IV.cur||!IV.on)return;if(ivc.task==='sing')toneMidi(IV.cur.a.midi,0,1.4);else if(IV.phase==='turn'||IV.phase==='fb')ivPlay(IV.cur)};
+SB.players.iv={
+  play(){if(!IV.cur||!IV.on)return;if(ivc.task==='sing')toneMidi(IV.cur.a.midi,0,1.4);else if(IV.phase==='turn'||IV.phase==='fb')ivPlay(IV.cur)},
+  stop(){if(IV.on&&IV.phase==='listen'){IV.gen++;IV.phase='turn';const c=IV.cur;
+    if(ivc.task==='sing')ivSetBig(`Sing a ${ivName(c.iv).toLowerCase()} ${c.type==='down'?'below':'above'} now`);else ivSetBig('Which interval?');
+    if(mic){mic.last=null;mic.cand=null}ivTimerStart()}}
+};
 $('ivQuit').onclick=()=>{IV.gen++;IV.on=false;ivStop();stopMic();show('home')};
 function ivMicFrame(f,now){
   const busy=now<playingUntil||IV.phase!=='turn';
@@ -839,11 +921,11 @@ function ivFinish(){
 }
 $('rList').addEventListener('click',e=>{const b=e.target.closest('[data-ivplay]');if(b){ivPlay(IV.res[+b.dataset.ivplay].c,true)}});
 
-Object.assign(SB,{$,esc,store,audio,voice,toneMidi,midiHz,INSTR,COL,KEYS,SCALES,cfg,ivc,IVPRE,IVLIST,IVB,ivName,show,ymd,detect,session,pcOf,SHARPN,FLATN,
+Object.assign(SB,{$,esc,store,audio,bus,hush,voice,toneMidi,midiHz,INSTR,COL,KEYS,SCALES,cfg,ivc,IVPRE,IVLIST,IVB,ivName,show,ymd,detect,session,pcOf,SHARPN,FLATN,
   setTrials:n=>{TRIALS=n},getTrials:()=>TRIALS,start,ivStart,renderSetup,renderIvSetup,setLastMode:m=>{lastMode=m},stopAll:()=>{S.gen++;S.phase='idle';stopTimer();stopDrone();IV.gen++;IV.on=false;ivStop();stopMic()},
   playingUntil:()=>playingUntil});
-renderHome();
-window.__ivStaff=ivStaff;window.SBDebug={S,cfg,answer,nameOf,spell,IV,ivc,ivAnswer,IVB,makeIv,IVLIST};
+renderHome();renderVol();
+window.__ivStaff=ivStaff;window.SBDebug={S,cfg,answer,align,nameOf,spell,IV,ivc,ivAnswer,IVB,makeIv,IVLIST};
 }
 </script>
 <script src="js/notation.js"></script>
