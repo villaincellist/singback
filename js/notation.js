@@ -168,6 +168,8 @@ function render(el,score,opts){
       sys.forEach(k=>{
         const m=meas[k],M=mw[k],xs={};let xx=x+M.lead*scale;M.ts.forEach((t,i)=>{xs[t]=xx;xx+=M.g[i]*scale});
         const mEnd=x+M.w*scale;
+        /* bars the photo reader was unsure of */
+        if(bj===0&&opts.flagBars&&opts.flagBars.has(k))s+=`<g data-flag="${k}"><rect x="${x+1}" y="${Y(8)-6}" width="${mEnd-x-2}" height="${Y(0)-Y(8)+12}" rx="4" fill="#F2B233" opacity=".28"/><text x="${mEnd-12}" y="${Y(8)-9}" font-size="13" font-weight="700" font-family="Inter,sans-serif" fill="#B07800">?</text></g>`;
         /* chord symbols */
         if(bj===0)chords.forEach(c=>{if(c.t>=m.s&&c.t<m.e&&xs[c.t]!==undefined)s+=`<text x="${xs[c.t]-6}" y="${b.chordY}" font-size="13" font-weight="700" font-family="Inter,sans-serif" fill="${opts.chordColor||'#2A4FB8'}">${esc(c.sym)}</text>`});
         s+=drawMeasure(b.P[k],xs,Y,R,score,opts,f,b.st,mEnd);
