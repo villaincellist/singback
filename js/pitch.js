@@ -27,7 +27,7 @@ async function start(onFrame){
 }
 function stop(){if(!cur)return;cur.on=false;cancelAnimationFrame(cur.raf);cur.stream.getTracks().forEach(t=>t.stop());cur=null;SB.session('playback')}
 SB.hideHooks.push(stop);
-SB.pitch={start,stop,micError,active:()=>!!cur};
+SB.pitch={start,stop,micError,active:()=>!!cur,stream:()=>cur&&cur.stream};
 /* small live tuner widget used by several screens */
 SB.tunerHTML=(id,tip)=>`<div class="card sing"><div class="row sp"><b>Microphone</b><span class="small" id="${id}State">Starting…</span></div><div class="sungnote" id="${id}Sung" aria-live="polite">–</div><div class="meter" aria-hidden="true"><div class="needle" id="${id}Needle"></div></div><div class="row sp small"><span>flat</span><span id="${id}Cents">in tune</span><span>sharp</span></div>${tip?`<div class="tip">${tip}</div>`:''}<div id="${id}Msg"></div></div>`;
 SB.tunerShow=(id,midi,label)=>{const s=SB.$(id+'Sung'),n=SB.$(id+'Needle'),c=SB.$(id+'Cents');if(!s)return;

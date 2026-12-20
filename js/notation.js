@@ -53,7 +53,7 @@ function splitDur(p,d,beat){
       out.push({len:d,type:'t',dots:0,trip:false});break;
     }
     let pick=null;
-    for(const [v,type,dots] of VALS){if(v>d)continue;const b=BASE[type];const unit=Math.min(b,beat);if(p%unit!==0)continue;if(dots&&b>=beat&&p%beat!==0)continue;pick=[v,type,dots];break}
+    for(const [v,type,dots] of VALS){if(v>d)continue;const b=BASE[type];const unit=Math.min(b,beat);if((p%beat)%unit!==0)continue;if(dots&&b>=beat&&p%beat!==0)continue;pick=[v,type,dots];break}
     if(!pick)pick=VALS.find(([v])=>v<=d)||[d,'t',0];
     out.push({len:pick[0],type:pick[1],dots:pick[2],trip:false});p+=pick[0];d-=pick[0];
   }
