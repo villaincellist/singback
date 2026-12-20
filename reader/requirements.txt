@@ -1,0 +1,11 @@
+homr==1.0.0
+onnxruntime
+fastapi
+uvicorn[standard]
+python-multipart
+pillow
+pillow-heif
+pypdfium2
+opencv-python-headless
+numpy
+anyio

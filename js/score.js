@@ -344,14 +344,14 @@ async function fetchBytes(url){
 async function loadBytes(buf,name,depth){
   const u8=new Uint8Array(buf),text=new TextDecoder().decode(u8.slice(0,Math.min(u8.length,4e6)));
   const kind=/\.(mid|midi|kar)$/i.test(name||'')?'midi':/\.mxl$/i.test(name||'')?'mxl':/\.(jpe?g|png|heic|heif|webp|gif|avif)$/i.test(name||'')?'image':sniff(u8,text);
-  if(kind==='image')throw new Error(PHOTO_MSG);
+  if(kind==='image')return readPicture(buf,name,'photo');
   if(kind==='midi')return parseMIDI(buf);
   if(kind==='mxl')return parseMusicXML(await unzip(buf));
   if(kind==='musicxml')return parseMusicXML(text);
   if(kind==='abc')return parseABC(text);
   if(kind==='audio'&&$('scKind').value==='song'&&SB.listen){status('Listening to the recording… this can take a few seconds.');const a=await decodeAudio(buf);const S=await SB.listen.analyseBuffer(a.data,a.sr,(name||'Recording').replace(/^.*\//,'').replace(/\.[^.]+$/,''),p=>status(`Listening to the recording… ${Math.round(p*100)}%`));if(a.cut)S.note+=' Only the first 90 seconds were used.';return S}
   if(kind==='audio'){status('Listening to the recording… this can take a few seconds.');const a=await decodeAudio(buf);const fr=await trackAudio(a.data,a.sr,p=>status(`Listening to the recording… ${Math.round(p*100)}%`));const S=notesToScore(framesToNotes(fr),null,null,(name||'Recording').replace(/\.[^.]+$/,''));if(a.cut)S.note='Only the first 90 seconds were used.';return S}
-  if(kind==='pdf')throw new Error('This is a PDF: a picture of the music, not music data. Reading PDFs needs music-recognition software. Look for a MusicXML, MIDI or ABC version (many score sites offer one), or open the PDF in MuseScore or Soundslice and export MusicXML.');
+  if(kind==='pdf')return readPicture(buf,name,'pdf');
   if(kind==='html'){
     const abc=text.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'\n').replace(/&quot;/g,'"').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&').replace(/&#39;/g,"'");
     const m=abc.match(/(^|\n)X:\s*\d+[\s\S]*?\nK:[^\n]*\n[\s\S]*?(?=\n\s*\n|\nX:|$)/);
@@ -362,7 +362,36 @@ async function loadBytes(buf,name,depth){
   }
   throw new Error('SingBack can\'t read this kind of file. It reads MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), ABC notation, and recordings (.mp3, .m4a, .wav).');
 }
-const PHOTO_MSG='<b>This is a photo, and SingBack can’t read notes from photos yet.</b> A photo is a picture of the music, not the notes themselves. To use it now: scan the page with a sheet-music scanning app (for example PlayScore 2 or Sheet Music Scanner on iPhone and iPad), export or share the result as <b>MusicXML</b> (or MIDI), then open that file here with “Open a file”.';
+/* ================= photos, scans and PDFs: the score reader =================
+   Pictures of music have no notes inside, so they go to the SingBack score reader
+   (reader/ in this repo), which reads them three times and marks the bars it is unsure of. */
+const READER_DEFAULT=window.SB_READER||'';
+function readerUrl(){return (store.get('readerUrl','')||READER_DEFAULT).replace(/\/+$/,'')}
+(()=>{const q=new URLSearchParams(location.search).get('reader');if(q&&/^https:\/\//.test(q))store.set('readerUrl',q)})();
+const PHOTO_MSG='<b>Reading notes from photos and PDFs isn’t switched on yet.</b> The score reader that does it is not connected. Until it is: scan the page with a sheet-music scanning app (for example PlayScore 2 or Sheet Music Scanner), export <b>MusicXML</b> (or MIDI), and open that file here with “Open a file”.';
+async function readPicture(buf,name,what){
+  const url=readerUrl();if(!url)throw new Error(PHOTO_MSG);
+  const fd=new FormData();fd.append('file',new Blob([buf]),(name||'score').replace(/^.*\//,'')||'score');
+  if($('scCareful').checked)fd.append('strict','1');
+  const ctl=new AbortController(),t0=Date.now(),kill=setTimeout(()=>ctl.abort(),8*60e3);
+  const tick=setInterval(()=>status(`Reading the music from the ${what==='pdf'?'PDF':'photo'}… ${Math.round((Date.now()-t0)/1000)} s. This takes about 30–60 seconds a page, or longer the first time in a while. Keep this page open.`),1000);
+  status(`Sending the ${what==='pdf'?'PDF':'photo'} to the score reader…`);
+  let r;
+  try{
+    const key=store.get('readerKey','');
+    const res=await fetch(url+'/read',{method:'POST',body:fd,signal:ctl.signal,headers:key?{'X-Api-Key':key}:{}});
+    if(!res.ok){let m='';try{m=(await res.json()).detail||''}catch(e){}throw new Error(m||`The score reader answered with an error (${res.status}). Try again in a minute.`)}
+    r=await res.json();
+  }catch(e){if(e.name==='AbortError')throw new Error('The score reader took too long. Try one page at a time, or a smaller photo.');if(e instanceof TypeError)throw new Error('SingBack couldn’t reach the score reader. Check your internet connection and try again. If it keeps happening, the reader may be starting up: wait a minute and try again.');throw e}
+  finally{clearTimeout(kill);clearInterval(tick)}
+  if(!r.ok)throw new Error((r.error||'No music was found on this page.')+' Tips: photograph the whole page from straight above, in good even light, with the page flat and filling the picture.');
+  const S=parseMusicXML(r.musicxml);
+  if(!S.title||/^(score|untitled)$/i.test(S.title))S.title=(name||'').replace(/^.*\//,'').replace(/\.[^.]+$/,'').replace(/^(IMG|PXL|image)[_-]?\d*$/i,'')||'Score from a photo';
+  if(S.parts.length>1&&S.parts.every(p=>/^(voice|piano|part ?\d*)?$/i.test(p.name||'')))S.parts.forEach((p,i)=>p.name=`Staff ${i+1}${i===0?' (top)':i===S.parts.length-1?' (bottom)':''}`);
+  S.source='photo';S.what=what;S.summary=r.summary||{};
+  S.flags=(r.bars||[]).filter(b=>b.status==='doubtful').map(b=>({part:b.staff-1,k:b.bar-1,reasons:b.reasons||[]}));
+  return S;
+}
 async function openLink(raw){
   const v=raw.trim();if(!v)return;
   if(!/^https?:|^www\.|^[\w-]+\.[a-z]{2,}\//i.test(v)){if(/K:/.test(v))return done(parseABC(v));throw new Error('Paste a link starting with https://, or ABC music text (it has lines like “K:G”).')}
@@ -382,15 +411,19 @@ sec.innerHTML=`<div class="row" style="margin-bottom:12px">${back}<h1 style="fon
 <div style="display:grid;gap:14px;max-width:900px">
 <div class="card" style="display:grid;gap:10px"><b>Paste a link or music text</b>
 <textarea class="field" id="scIn" rows="3" placeholder="https://… link to a MusicXML, MIDI or ABC file, or a page that has ABC music. You can also paste ABC text." style="min-height:84px"></textarea>
-<div class="xbtns"><button class="pri" id="scGo">Open</button><button class="btn" id="scFileBtn">Open a file</button></div><div class="xbtns"><button class="btn" id="scRecBtn">Sing or hum a tune</button><button class="btn" id="scLsBtn">Listen to music playing</button></div>
+<div class="xbtns"><button class="pri" id="scGo">Open</button><button class="btn" id="scFileBtn">Open a file</button><button class="btn" id="scPicBtn">Photo or PDF of a score</button></div><div class="xbtns"><button class="btn" id="scRecBtn">Sing or hum a tune</button><button class="btn" id="scLsBtn">Listen to music playing</button></div>
 <label class="small row" style="gap:6px;flex-wrap:wrap">Recordings you open are<select id="scKind"><option value="voice">one voice or instrument</option><option value="song">a full song (band, piano, choir)</option></select></label>
-<input type="file" id="scFile" hidden accept=".musicxml,.xml,.mxl,.mid,.midi,.kar,.abc,.txt,audio/*,.mp3,.m4a,.wav">
+<label class="small row" style="gap:6px"><input type="checkbox" id="scCareful">Extra careful photo reading (slower, marks more bars to check)</label>
+<input type="file" id="scFile" hidden accept=".musicxml,.xml,.mxl,.mid,.midi,.kar,.abc,.txt,audio/*,.mp3,.m4a,.wav,image/*,.heic,.heif,.pdf,application/pdf">
+<input type="file" id="scPic" hidden accept="image/*,.heic,.heif,.pdf,application/pdf">
+<div class="small" id="scDropHint">You can also drag a file onto this page.</div>
 <div id="scStatus" class="small" aria-live="polite"></div></div>
 <div id="scRec" class="card" hidden style="display:grid;gap:10px"></div>
 <div id="scYT" class="card" hidden style="display:grid;gap:10px"></div>
 <div id="scLs" class="card" hidden style="display:grid;gap:10px"></div>
 <div class="card" style="display:grid;gap:8px"><b>Try an example</b><div class="chips">${EX.map(([u,l])=>`<button class="chip" data-scx="${u}">${l}</button>`).join('')}</div></div>
-<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>YouTube links:</b> the video plays here, SingBack searches free score libraries for the piece, and it can listen while the video plays to write down the tune, chords and key.<br><br><b>Spotify, Apple Music and other apps:</b> play the song on another device or speaker and use “Listen to music playing”.<br><br><b>Limits:</b> music heard from a full band is written down as a draft: chords and key are usually close, the tune is a rough guide. PDF scores and photos of sheet music are pictures, not music data, so they can't be read yet: scan them with a sheet-music scanning app, export MusicXML, and open that file here.</div>
+<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>YouTube links:</b> the video plays here, SingBack searches free score libraries for the piece, and it can listen while the video plays to write down the tune, chords and key.<br><br><b>Spotify, Apple Music and other apps:</b> play the song on another device or speaker and use “Listen to music playing”.<br><br><b>Limits:</b> music heard from a full band is written down as a draft: chords and key are usually close, the tune is a rough guide. <br><br><b>Photos and PDFs of sheet music</b> (printed music, not handwritten): tap “Photo or PDF of a score”. On a phone or tablet you can take the photo right away or pick one; on a computer pick the file. The score reader reads each page three times and compares the readings; any bar it is unsure of is marked in yellow for you to check against your page. A page takes about 30–60 seconds. Photo reading uses the open-source reader <a href="https://github.com/liebharc/homr" target="_blank" rel="noopener">homr</a>.</div>
+<details class="small"><summary>Score reader settings</summary><div style="display:grid;gap:6px;margin-top:6px"><label>Reader address<input class="field" id="scReaderUrl" placeholder="https://…" inputmode="url"></label><label>Reader key (if it has one)<input class="field" id="scReaderKey" autocomplete="off"></label><button class="btn" id="scReaderSave">Save</button></div></details>
 </div>`;
 const sv=document.createElement('section');sv.id='scoreview';sv.className='screen';
 sv.innerHTML=`<div class="row sp" style="margin-bottom:10px"><button class="icon" data-go="score" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div style="text-align:center;flex:1"><h1 style="font-size:20px" id="svTitle"></h1><div class="small" id="svSub"></div></div><span style="width:44px"></span></div>
@@ -447,6 +480,7 @@ function build(){
   $('svSub').textContent=[S.composer,NOTE.keyName(f,S.mode)+(S.keyGuessed?' (key guessed)':''),`${S.beats}/${S.beatType}`,`♩ = ${bpm}${S.autoTempo?' (guessed)':''}`].filter(Boolean).join(' · ');
   $('svKey').textContent=NOTE.keyName(f,S.mode).replace(' major','').replace(' minor',' m')+(sh?` (${sh>0?'+':''}${sh})`:'');
   $('svNote').innerHTML=S.source==='listen'?`<div class="note warn"><b>Draft written down from the music it heard.</b> Key, tempo (♩ = ${bpm}) and chords are worked out from all the instruments and are usually close. The tune on the top staff is the loudest note line SingBack could follow, so with singers plus a band it can jump to another instrument or octave. Play it back and compare with the original. ${esc(S.note||'')}</div>`:S.draft?`<div class="note warn"><b>Draft written down from sound.</b> Notes are rounded to the nearest semitone and the rhythm to a grid at ♩ = ${bpm}${S.autoTempo?', a guessed tempo':''}. Check it by ear and against the music. ${esc(S.note||'')}</div>`:(S.parts.length>1?`<div class="small" style="text-align:center">${S.parts.length} parts: ${S.parts.map(p=>esc(p.name)).join(', ')}. The melody staff shows the top line of the part you choose.</div>`:'');
+  if(S.source==='photo')photoNote(S);
   $('svPart').innerHTML=S.parts.map((p,i)=>`<option value="${i}" ${i===view.part?'selected':''}>${esc(p.name)}</option>`).join('');$('svPartW').hidden=S.parts.length<2;
   $('svLabels').value=view.labels;$('svHarm').checked=view.harm;
   $('svChSrc').textContent=src;
@@ -459,7 +493,31 @@ function build(){
 function draw(cursor){
   if(!built)return;const B=built;
   const staves=[{clef:B.clef,events:B.mel}];if(view.harm&&B.harm.length)staves.push({clef:'bass',labels:false,hideRests:true,events:B.harm});
-  NOTE.render($('svSheet'),Object.assign({},B.T,{staves,chords:B.chords.map(c=>({t:c.t,sym:c.sym}))}),{labels:view.labels,width:$('svSheet').clientWidth||($('scoreview').clientWidth-30)});
+  const flagBars=SC.flags?new Set(SC.flags.filter(f=>f.part===view.part).map(f=>f.k)):null;
+  NOTE.render($('svSheet'),Object.assign({},B.T,{staves,chords:B.chords.map(c=>({t:c.t,sym:c.sym}))}),{labels:view.labels,flagBars,width:$('svSheet').clientWidth||($('scoreview').clientWidth-30)});
+  $('svSheet').querySelectorAll('[data-flag]').forEach(g=>{g.style.cursor='pointer';g.onclick=()=>playBar(+g.dataset.flag)});
+}
+/* photo reading: say how sure the reader is and list the bars to check */
+function barLabel(k){return SC.pickup&&k===0?'pickup bar':'bar '+(k+(SC.pickup?0:1))}
+function photoNote(S){
+  const sm=S.summary||{},mine=S.flags.filter(f=>f.part===view.part),others=S.flags.filter(f=>f.part!==view.part);
+  const src=S.what==='pdf'?'PDF':'photo',pages=sm.pages>1?` (${sm.pages} pages)`:'';
+  let h=`<div class="note${S.flags.length?' warn':''}" style="display:grid;gap:8px"><div><b>Read from a ${src}${pages}.</b> `;
+  h+=S.flags.length?`${sm.sure??''}${sm.bars?' of '+sm.bars:''} bars read with certainty. <b>${S.flags.length} bar${S.flags.length>1?'s':''} marked in yellow need${S.flags.length>1?'':'s'} a check</b>: tap a bar to hear it and compare it with your page.`:`Every bar was read the same way each time and adds up to the time signature, so the reader is confident. Play it once to be sure: readers are not perfect.`;
+  h+=`</div>`;
+  if(mine.length)h+=`<div class="chips">${mine.map(f=>`<span class="chip" style="display:inline-flex;gap:6px;align-items:center"><button class="btn" data-pb="${f.k}" style="min-height:34px;padding:0 10px" title="${esc(f.reasons.join('; '))}">▶ ${barLabel(f.k)}</button><button class="btn" data-ok="${f.k}" style="min-height:34px;padding:0 10px" aria-label="${barLabel(f.k)} looks right">✓ Looks right</button></span>`).join('')}</div>`;
+  if(others.length){const by={};others.forEach(f=>(by[f.part]=by[f.part]||[]).push(f.k));h+=`<div class="small">Also to check in other parts: ${Object.entries(by).map(([p,ks])=>`${esc((S.parts[p]||{}).name||'part '+(+p+1))}: ${ks.map(barLabel).join(', ')}`).join('; ')}. Choose the part under “Melody from” to see them.</div>`}
+  h+=`<div class="small">If a bar is wrong, the clearest fix is a better photo: whole page, from straight above, flat, in good even light. Correcting single notes in SingBack is not possible yet.</div></div>`;
+  $('svNote').innerHTML=h;
+  $('svNote').querySelectorAll('[data-pb]').forEach(b=>b.onclick=()=>playBar(+b.dataset.pb));
+  $('svNote').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const k=+b.dataset.ok;SC.flags=SC.flags.filter(f=>!(f.part===view.part&&f.k===k));photoNote(SC);draw()});
+}
+function playBar(k){
+  stop();audio();const B=built,bar=Math.round(SC.beats*4/SC.beatType*TPQ);
+  const s0=k===0?0:(SC.pickup?SC.pickup+(k-1)*bar:k*bar),e0=k===0&&SC.pickup?SC.pickup:s0+bar;
+  const q=60/((SC.bpm||100)*+$('svSpeed').value),a=SB.audio(),t0=a.currentTime+.15;
+  B.mel.filter(n=>n.t>=s0&&n.t<e0).forEach(n=>SB.voice(SB.midiHz(n.midi),t0+(n.t-s0)/TPQ*q,Math.max(.15,n.d/TPQ*q*.95),.3,$('svInst').value));
+  const g=$('svSheet').querySelector(`[data-flag="${k}"]`);if(g)g.closest('svg').scrollIntoView({behavior:'smooth',block:'center'});
 }
 /* playback */
 let P=null;
@@ -501,7 +559,14 @@ let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>
 async function guard(fn){try{$('scGo').disabled=true;await fn()}catch(e){console.error(e);const m=e.message||String(e);status(m===PHOTO_MSG?m:esc(m),true)}finally{$('scGo').disabled=false}}
 $('scGo').onclick=()=>guard(()=>openLink($('scIn').value));
 $('scFileBtn').onclick=()=>$('scFile').click();
-$('scFile').onchange=()=>{const f=$('scFile').files[0];if(!f)return;status('Opening '+f.name+'…');guard(async()=>{const buf=await f.arrayBuffer();done(await loadBytes(buf,f.name,1))});$('scFile').value=''};
+$('scPicBtn').onclick=()=>$('scPic').click();
+function openFile(f){if(!f)return;status('Opening '+f.name+'…');guard(async()=>{const buf=await f.arrayBuffer();done(await loadBytes(buf,f.name,1))})}
+$('scPic').onchange=()=>{openFile($('scPic').files[0]);$('scPic').value=''};
+$('scReaderUrl').value=store.get('readerUrl','')||READER_DEFAULT;$('scReaderKey').value=store.get('readerKey','');
+$('scReaderSave').onclick=()=>{const u=$('scReaderUrl').value.trim();if(u&&!/^https:\/\//.test(u)){status('The reader address must start with https://',true);return}store.set('readerUrl',u);store.set('readerKey',$('scReaderKey').value.trim());status('Saved.')};
+sec.addEventListener('dragover',e=>{e.preventDefault()});
+sec.addEventListener('drop',e=>{e.preventDefault();openFile(e.dataTransfer&&e.dataTransfer.files[0])});
+$('scFile').onchange=()=>{openFile($('scFile').files[0]);$('scFile').value=''};
 sec.addEventListener('click',e=>{const b=e.target.closest('[data-scx]');if(b)guard(async()=>{status('Opening example…');const r=await fetch(b.dataset.scx);done(await loadBytes(await r.arrayBuffer(),b.dataset.scx,1))})});
 
 /* sing or hum a tune */
