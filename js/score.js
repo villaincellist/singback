@@ -321,6 +321,7 @@ function sniff(u8,text){
   if(u8[0]===0x50&&u8[1]===0x4B)return 'mxl';
   if(u8[0]===0x25&&u8[1]===0x50&&u8[2]===0x44&&u8[3]===0x46)return 'pdf';
   const h=String.fromCharCode(...u8.slice(0,12));
+  if((u8[0]===0xFF&&u8[1]===0xD8)||h.startsWith('\x89PNG')||h.startsWith('GIF8')||(h.startsWith('RIFF')&&h.slice(8,12)==='WEBP')||(h.slice(4,8)==='ftyp'&&/^(hei|hev|mif|msf|avi)/.test(h.slice(8,11))))return 'image';
   if(h.startsWith('ID3')||(u8[0]===0xFF&&(u8[1]&0xE0)===0xE0)||h.startsWith('RIFF')||h.startsWith('fLaC')||h.startsWith('OggS')||h.slice(4,8)==='ftyp')return 'audio';
   if(/<score-partwise|<score-timewise/.test(text.slice(0,4000)))return 'musicxml';
   if(/^\s*</.test(text)&&/<html|<!doctype html/i.test(text.slice(0,2000)))return 'html';
@@ -342,7 +343,8 @@ async function fetchBytes(url){
 }
 async function loadBytes(buf,name,depth){
   const u8=new Uint8Array(buf),text=new TextDecoder().decode(u8.slice(0,Math.min(u8.length,4e6)));
-  const kind=/\.(mid|midi|kar)$/i.test(name||'')?'midi':/\.mxl$/i.test(name||'')?'mxl':sniff(u8,text);
+  const kind=/\.(mid|midi|kar)$/i.test(name||'')?'midi':/\.mxl$/i.test(name||'')?'mxl':/\.(jpe?g|png|heic|heif|webp|gif|avif)$/i.test(name||'')?'image':sniff(u8,text);
+  if(kind==='image')throw new Error(PHOTO_MSG);
   if(kind==='midi')return parseMIDI(buf);
   if(kind==='mxl')return parseMusicXML(await unzip(buf));
   if(kind==='musicxml')return parseMusicXML(text);
@@ -360,6 +362,7 @@ async function loadBytes(buf,name,depth){
   }
   throw new Error('SingBack can\'t read this kind of file. It reads MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), ABC notation, and recordings (.mp3, .m4a, .wav).');
 }
+const PHOTO_MSG='<b>This is a photo, and SingBack can’t read notes from photos yet.</b> A photo is a picture of the music, not the notes themselves. To use it now: scan the page with a sheet-music scanning app (for example PlayScore 2 or Sheet Music Scanner on iPhone and iPad), export or share the result as <b>MusicXML</b> (or MIDI), then open that file here with “Open a file”.';
 async function openLink(raw){
   const v=raw.trim();if(!v)return;
   if(!/^https?:|^www\.|^[\w-]+\.[a-z]{2,}\//i.test(v)){if(/K:/.test(v))return done(parseABC(v));throw new Error('Paste a link starting with https://, or ABC music text (it has lines like “K:G”).')}
@@ -387,7 +390,7 @@ sec.innerHTML=`<div class="row" style="margin-bottom:12px">${back}<h1 style="fon
 <div id="scYT" class="card" hidden style="display:grid;gap:10px"></div>
 <div id="scLs" class="card" hidden style="display:grid;gap:10px"></div>
 <div class="card" style="display:grid;gap:8px"><b>Try an example</b><div class="chips">${EX.map(([u,l])=>`<button class="chip" data-scx="${u}">${l}</button>`).join('')}</div></div>
-<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>YouTube links:</b> the video plays here, SingBack searches free score libraries for the piece, and it can listen while the video plays to write down the tune, chords and key.<br><br><b>Spotify, Apple Music and other apps:</b> play the song on another device or speaker and use “Listen to music playing”.<br><br><b>Limits:</b> music heard from a full band is written down as a draft: chords and key are usually close, the tune is a rough guide. PDF scores are pictures, not music data, so they can't be read.</div>
+<div class="note"><b>What works:</b> MusicXML (.musicxml, .xml, .mxl) from MuseScore, Sibelius, Finale, Dorico, Noteflight or IMSLP, MIDI files, ABC tunes (for example from abcnotation.com or thesession.org), and recordings of one voice or instrument (mp3, m4a, wav).<br><br><b>YouTube links:</b> the video plays here, SingBack searches free score libraries for the piece, and it can listen while the video plays to write down the tune, chords and key.<br><br><b>Spotify, Apple Music and other apps:</b> play the song on another device or speaker and use “Listen to music playing”.<br><br><b>Limits:</b> music heard from a full band is written down as a draft: chords and key are usually close, the tune is a rough guide. PDF scores and photos of sheet music are pictures, not music data, so they can't be read yet: scan them with a sheet-music scanning app, export MusicXML, and open that file here.</div>
 </div>`;
 const sv=document.createElement('section');sv.id='scoreview';sv.className='screen';
 sv.innerHTML=`<div class="row sp" style="margin-bottom:10px"><button class="icon" data-go="score" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div style="text-align:center;flex:1"><h1 style="font-size:20px" id="svTitle"></h1><div class="small" id="svSub"></div></div><span style="width:44px"></span></div>
@@ -495,7 +498,7 @@ $('svCsv').onclick=()=>{const B=built,q=60/(SC.bpm||100);const rows=[['Type','Be
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('scoreview').classList.contains('on')&&!P)draw()},200)});
 
 /* input actions */
-async function guard(fn){try{$('scGo').disabled=true;await fn()}catch(e){console.error(e);status(esc(e.message||String(e)),true)}finally{$('scGo').disabled=false}}
+async function guard(fn){try{$('scGo').disabled=true;await fn()}catch(e){console.error(e);const m=e.message||String(e);status(m===PHOTO_MSG?m:esc(m),true)}finally{$('scGo').disabled=false}}
 $('scGo').onclick=()=>guard(()=>openLink($('scIn').value));
 $('scFileBtn').onclick=()=>$('scFile').click();
 $('scFile').onchange=()=>{const f=$('scFile').files[0];if(!f)return;status('Opening '+f.name+'…');guard(async()=>{const buf=await f.arrayBuffer();done(await loadBytes(buf,f.name,1))});$('scFile').value=''};
